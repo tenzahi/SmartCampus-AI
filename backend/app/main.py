@@ -10,7 +10,7 @@ from app.api.routes.specialites import router as specialites_router
 from app.api.routes.programmes_pedagogiques import router as programmes_pedagogiques_router
 from app.api.routes.matieres import router as matieres_router
 from app.api.routes.conditions_admission import router as conditions_admission_router
-from app.api.routes.auth import router as auth_router
+from app.api.routes.auth import admin_router, users_router, router as auth_router
 from app.api.routes.chat_sessions import router as chat_sessions_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
@@ -85,6 +85,8 @@ app.include_router(conditions_admission_router)
 
 # Authentification
 app.include_router(auth_router)
+app.include_router(admin_router)
+app.include_router(users_router)
 
 # EPIC 23 : sessions visiteurs et mémoire conversationnelle
 app.include_router(chat_sessions_router)

@@ -285,6 +285,32 @@ def test_claim_without_consent_leaves_session_active_and_unclaimed(
     assert claimed_by is None
 
 
+def test_claim_without_conversation_keeps_guest_session_active(
+    epic23_app,
+    postgres_sessions,
+    fake_redis,
+):
+    client = epic23_app(fake_redis, postgres_sessions)
+    register_candidate(client, "empty-session@example.com")
+    candidate_token = login_candidate(
+        client,
+        "empty-session@example.com",
+    )["access_token"]
+    session = create_guest_session(client)
+
+    response = _claim_session(client, session, candidate_token)
+
+    assert response.status_code == 400
+    assert "aucune conversation" in response.json()["detail"].lower()
+    status, claimed_by, _ = _session_state(
+        postgres_sessions,
+        session["guest_session_id"],
+    )
+    assert status == "active"
+    assert claimed_by is None
+    assert _conversation_count(postgres_sessions, session["guest_session_id"]) == 0
+
+
 def test_second_claim_is_refused_and_does_not_change_other_sessions(
     epic23_app,
     postgres_sessions,

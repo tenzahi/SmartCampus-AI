@@ -1,9 +1,18 @@
-import { ApiError, createGuestSession, getGuestSession } from "@/lib/api";
+import {
+  ApiError,
+  claimSession,
+  createGuestSession,
+  getGuestSession,
+} from "@/lib/api";
 
 type GuestSessionCredentials = {
   guest_session_id: string;
   guest_token: string;
 };
+
+export type GuestSessionClaimResult =
+  | { status: "claimed"; guest_session_id: string; conversation_ids: string[] }
+  | { status: "empty" };
 
 const SESSION_ID_KEY = "guest_session_id";
 const SESSION_TOKEN_KEY = "guest_token";
@@ -23,6 +32,44 @@ export function clearGuestSessionIfMatches(
   if (localStorage.getItem(SESSION_TOKEN_KEY) === guestToken) {
     localStorage.removeItem(SESSION_TOKEN_KEY);
   }
+}
+
+export async function claimGuestSessionForCandidate(
+  sessionId: string,
+  guestToken: string,
+  candidateToken: string,
+  candidateId: number,
+): Promise<GuestSessionClaimResult> {
+  let result: Awaited<ReturnType<typeof claimSession>>;
+
+  try {
+    result = await claimSession(sessionId, guestToken, candidateToken);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 400 &&
+      error.message === "Cette session ne contient aucune conversation à rattacher."
+    ) {
+      return { status: "empty" };
+    }
+    throw error;
+  }
+
+  localStorage.setItem(
+    `candidate_claimed_session_${candidateId}`,
+    JSON.stringify({
+      sessionId: result.guest_session_id,
+      guestToken,
+      candidateId,
+    }),
+  );
+  clearGuestSessionIfMatches(sessionId, guestToken);
+
+  return {
+    status: "claimed",
+    guest_session_id: result.guest_session_id,
+    conversation_ids: result.conversation_ids,
+  };
 }
 
 export function getOrCreateGuestSession(): Promise<GuestSessionCredentials> {

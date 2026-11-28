@@ -55,8 +55,13 @@ vi.mock("next/link", () => ({
     children: ReactNode;
   }) => <a href={href}>{children}</a>,
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => ({ get: () => null }),
+}));
 
 import Home from "@/app/page";
+import LoginPage from "@/app/login/page";
 import CandidateChatPage from "@/app/candidate/chat/page";
 import CandidateDashboardPage from "@/app/candidate/dashboard/page";
 import { ApiError } from "@/lib/api";
@@ -222,6 +227,90 @@ describe("EPIC 23 visitor journeys", () => {
     expect(apiMocks.claimSession).not.toHaveBeenCalled();
     expect(localStorage.getItem("guest_session_id")).toBeNull();
     expect(localStorage.getItem("guest_token")).toBeNull();
+  });
+
+  it("keeps an empty visitor session and explains it on the dashboard", async () => {
+    localStorage.setItem("guest_session_id", "guest-empty");
+    localStorage.setItem("guest_token", "empty-token");
+    apiMocks.claimSession.mockRejectedValue(
+      new ApiError(
+        "Cette session ne contient aucune conversation à rattacher.",
+        400,
+      ),
+    );
+
+    render(<CandidateDashboardPage />);
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Je consens et je rattache",
+      }),
+    );
+
+    expect(
+      await screen.findByText("Aucune conversation à rattacher"),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem("guest_session_id")).toBe("guest-empty");
+    expect(localStorage.getItem("guest_token")).toBe("empty-token");
+    expect(localStorage.getItem("candidate_claimed_session_7")).toBeNull();
+  });
+
+  it("uses the shared claim flow and preserves an empty session from login", async () => {
+    localStorage.setItem("guest_session_id", "guest-empty");
+    localStorage.setItem("guest_token", "empty-token");
+    apiMocks.claimSession.mockRejectedValue(
+      new ApiError(
+        "Cette session ne contient aucune conversation à rattacher.",
+        400,
+      ),
+    );
+
+    render(<LoginPage />);
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "Rattacher ma conversation" }),
+    );
+
+    expect(
+      await screen.findByText(/Aucune conversation n’est encore disponible/i),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem("guest_session_id")).toBe("guest-empty");
+    expect(localStorage.getItem("guest_token")).toBe("empty-token");
+    expect(localStorage.getItem("candidate_claimed_session_7")).toBeNull();
+  });
+
+  it("shows login claim success after removing guest credentials", async () => {
+    localStorage.setItem("guest_session_id", "guest-1");
+    localStorage.setItem("guest_token", "opaque-guest-token");
+    apiMocks.claimSession.mockResolvedValue({
+      status: "claimed",
+      guest_session_id: "guest-1",
+      conversation_ids: ["conversation-1"],
+    });
+
+    render(<LoginPage />);
+    const user = userEvent.setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "Rattacher ma conversation" }),
+    );
+
+    expect(
+      await screen.findByText(/Conversation rattachée avec succès/i),
+    ).toBeInTheDocument();
+    expect(localStorage.getItem("guest_session_id")).toBeNull();
+    expect(localStorage.getItem("guest_token")).toBeNull();
+    expect(
+      JSON.parse(
+        localStorage.getItem("candidate_claimed_session_7") || "null",
+      ),
+    ).toMatchObject({
+      sessionId: "guest-1",
+      guestToken: "opaque-guest-token",
+      candidateId: 7,
+    });
   });
 
   it("shows a clear error when an expired claimed session rejects chat", async () => {
