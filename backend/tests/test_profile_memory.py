@@ -1,9 +1,13 @@
 """Tests SA-37 : profil du candidat retenu pendant la conversation et transmis au modèle."""
+from uuid import UUID
+
 import httpx
 import pytest
 
+from app.db.models import Conversation
 from app.services import llm_client
 from app.services.chat_service import update_candidate_profile
+from app.services.guest_session_service import create_guest_session
 from app.services.profile_extractor import (
     detect_language,
     extract_bac_section,
@@ -98,22 +102,57 @@ def test_format_profile():
 
 # --- Mémoire dans la conversation (scénario MT-04 du jeu de test SA-32) ---
 
-def test_le_profil_retient_la_correction_de_moyenne():
+def _create_conversation(db):
+    session = create_guest_session(db)
+    conversation = Conversation(
+        guest_session_id=UUID(session["guest_session_id"])
+    )
+    db.add(conversation)
+    db.commit()
+    return conversation.id
+
+
+def test_le_profil_retient_la_correction_de_moyenne(sqlite_sessions):
     redis = FakeRedis()
-    update_candidate_profile(redis, "conv-1", "Ena moyenne 13 fel bac maths", first_message=True)
-    profil = update_candidate_profile(redis, "conv-1", "Ah non pardon, moyenne mta3i 14.5 mchi 13")
-    profil = update_candidate_profile(redis, "conv-1", "Chnowa les formations li tnasebni ? w 9olli chnowa el moyenne mta3i")
+    with sqlite_sessions() as db:
+        conversation_id = _create_conversation(db)
+        update_candidate_profile(
+            db, redis, conversation_id, "Ena moyenne 13 fel bac maths", first_message=True
+        )
+        profil = update_candidate_profile(
+            db, redis, conversation_id, "Ah non pardon, moyenne mta3i 14.5 mchi 13"
+        )
+        profil = update_candidate_profile(
+            db,
+            redis,
+            conversation_id,
+            "Chnowa les formations li tnasebni ? w 9olli chnowa el moyenne mta3i",
+        )
 
     assert profil["moyenne"] == 14.5
     assert profil["bac_section"] == "Mathématiques"
     assert profil["status"] == "en_cours_d_orientation"
 
 
-def test_le_profil_s_enrichit_au_fil_des_messages():
+def test_le_profil_s_enrichit_au_fil_des_messages(sqlite_sessions):
     redis = FakeRedis()
-    update_candidate_profile(redis, "conv-2", "Bonjour, je suis en terminale maths et je cherche une formation en informatique.")
-    update_candidate_profile(redis, "conv-2", "J'aime surtout le développement web et l'IA.")
-    profil = update_candidate_profile(redis, "conv-2", "Mais je préfère une voie plus pratique que théorique.")
+    with sqlite_sessions() as db:
+        conversation_id = _create_conversation(db)
+        update_candidate_profile(
+            db,
+            redis,
+            conversation_id,
+            "Bonjour, je suis en terminale maths et je cherche une formation en informatique.",
+        )
+        update_candidate_profile(
+            db, redis, conversation_id, "J'aime surtout le développement web et l'IA."
+        )
+        profil = update_candidate_profile(
+            db,
+            redis,
+            conversation_id,
+            "Mais je préfère une voie plus pratique que théorique.",
+        )
 
     assert profil["bac_section"] == "Mathématiques"
     assert profil["interets"] == ["informatique", "développement web", "intelligence artificielle"]
