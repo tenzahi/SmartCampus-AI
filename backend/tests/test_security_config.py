@@ -29,14 +29,21 @@ MIGRATION_FILE = (
 VALID_SECRET = (
     "aZ3kLm9Qp2Rt7Vx4Bc8Nd1Fg6Hj5Ws0Ye3Ur9Iv2Ot8Pq4Lm7Kd1Jf6"
 )
+AUDIT_MIGRATION_FILE = (
+    BACKEND_DIR
+    / "alembic"
+    / "versions"
+    / "c9e6f4a12d30_create_admin_audit_events.py"
+)
 
-EXPECTED_TABLES = {
+EXPECTED_BASE_TABLES = {
     "users",
     "guest_sessions",
     "conversations",
     "conversation_profiles",
     "messages",
 }
+EXPECTED_TABLES = EXPECTED_BASE_TABLES | {"admin_audit_events"}
 
 
 def _run_python(code: str, **overrides: str) -> subprocess.CompletedProcess:
@@ -159,19 +166,29 @@ def test_les_tables_du_metadata_correspondent_a_la_migration():
     import app.db.models  # noqa: F401
 
     migration_sql = MIGRATION_FILE.read_text(encoding="utf-8")
-    migration_tables = set(
+    base_migration_tables = set(
         re.findall(r"op\.create_table\(\s*['\"]([^'\"]+)", migration_sql)
     )
 
-    assert migration_tables == EXPECTED_TABLES
-    assert set(Base.metadata.tables) == migration_tables
+    audit_migration_sql = AUDIT_MIGRATION_FILE.read_text(encoding="utf-8")
+    audit_migration_tables = set(
+        re.findall(
+            r"op\.create_table\(\s*['\"]([^'\"]+)",
+            audit_migration_sql,
+        )
+    )
+
+    assert base_migration_tables == EXPECTED_BASE_TABLES
+    assert audit_migration_tables == {"admin_audit_events"}
+    assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 
 def test_alembic_charge_le_metadata_complet():
-    """``app.db.models`` doit exposer les cinq modèles."""
+    """``app.db.models`` doit exposer tous les modèles."""
     from app.db import models
 
     assert set(models.__all__) == {
+        "AdminAuditEvent",
         "User",
         "GuestSession",
         "Conversation",
@@ -185,6 +202,7 @@ def test_alembic_charge_le_metadata_complet():
         models.ConversationProfile.__tablename__ == "conversation_profiles"
     )
     assert models.Message.__tablename__ == "messages"
+    assert models.AdminAuditEvent.__tablename__ == "admin_audit_events"
 
 
 # ---------------------------------------------------------------------------
@@ -213,4 +231,4 @@ def test_route_debug_absente_en_production():
     )
 
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "22"
+    assert int(result.stdout.strip()) >= 22

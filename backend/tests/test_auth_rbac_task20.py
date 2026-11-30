@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.dependencies import catalogue_writer
 from app.db.base import Base
-from app.db.models import User
+from app.db.models import AdminAuditEvent, User
 from app.db.session import get_db
 from app.main import app
 from app.services.specialite_service import SpecialiteService
@@ -33,9 +33,9 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def _database_isolee():
-    # Seule la table ``users`` est nécessaire ici : les tables chat utilisent
-    # des types PostgreSQL (JSONB, INET) que SQLite ne peut pas créer.
-    tables = [User.__table__]
+    # Les tables utilisateur et audit sont nécessaires aux flux d'auth.
+    # Les tables chat utilisent des types PostgreSQL que SQLite ne crée pas.
+    tables = [User.__table__, AdminAuditEvent.__table__]
     Base.metadata.drop_all(bind=test_engine, tables=tables)
     Base.metadata.create_all(bind=test_engine, tables=tables)
 
@@ -196,7 +196,7 @@ def test_ecriture_task20_refuse_un_candidat():
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("role", ["admin", "resp_iit", "resp_isb"])
+@pytest.mark.parametrize("role", ["admin", "responsable_nau"])
 def test_ecriture_task20_autorise_les_roles_metier(monkeypatch, role):
     monkeypatch.setattr(
         SpecialiteService,
