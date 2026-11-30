@@ -1,7 +1,7 @@
 """Create append-only administrative audit events.
 
 Revision ID: c9e6f4a12d30
-Revises: b7c4d2e91a30
+Revises: 0f40f1303b79
 """
 
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 
 
 revision: str = "c9e6f4a12d30"
-down_revision: Union[str, Sequence[str], None] = "b7c4d2e91a30"
+down_revision: Union[str, Sequence[str], None] = "0f40f1303b79"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
