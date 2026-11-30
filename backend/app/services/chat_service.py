@@ -1,19 +1,63 @@
-from sqlalchemy.orm import Session
+from datetime import datetime, timedelta, timezone
+import secrets
+from uuid import UUID
+
 from redis import Redis
-from app.db.models import Conversation, Message
-from app.services.guest_session_service import validate_guest_session
-from app.services.conversation_memory import push_message, get_context, get_profile, update_profile
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.models import Conversation, ConversationProfile, GuestSession, Message
+from app.services.guest_session_service import (
+    hash_token,
+    is_guest_session_expired,
+    validate_guest_session,
+    validate_claimed_guest_session,
+)
+from app.services.conversation_memory import (
+    get_cached_profile,
+    get_context,
+    get_or_restore_context,
+    push_message,
+    set_profile,
+)
 from app.services.llm_client import generate_answer, LLMUnavailableError
 from app.services.profile_extractor import extract_profile_updates, merge_profile
 
 
-def update_candidate_profile(redis: Redis, conv_id: str, message: str, first_message: bool = False) -> dict:
+class ChatMessageLimitExceeded(Exception):
+    """Raised when a visitor session has consumed its user-message quota."""
+
+
+def update_candidate_profile(
+    db: Session,
+    redis: Redis,
+    conversation_id: UUID,
+    message: str,
+    first_message: bool = False,
+) -> dict:
     """Met à jour le profil du candidat avec les informations de son message et le renvoie (SA-37)."""
-    profile = merge_profile(get_profile(redis, conv_id), extract_profile_updates(message))
+    cached_profile = get_cached_profile(redis, str(conversation_id))
+    stored_profile = db.get(ConversationProfile, conversation_id)
+    if stored_profile is not None and isinstance(stored_profile.profile_json, dict):
+        profile = dict(stored_profile.profile_json)
+    else:
+        profile = cached_profile or {}
+
+    profile = merge_profile(profile, extract_profile_updates(message))
     if first_message:
         profile["status"] = "en_cours_d_orientation"
-    update_profile(redis, conv_id, profile)
+
+    if stored_profile is None:
+        stored_profile = ConversationProfile(
+            conversation_id=conversation_id,
+            profile_json=profile,
+        )
+        db.add(stored_profile)
+    else:
+        stored_profile.profile_json = profile
+    db.commit()
+    set_profile(redis, str(conversation_id), profile)
     return profile
 
 
@@ -22,36 +66,87 @@ def handle_chat_message(
     redis: Redis, 
     guest_session_id: str, 
     token: str, 
-    message: str
+    message: str,
+    candidate_id: int | None = None,
 ) -> dict:
     
     # 1. Vérifier la session
-    session = validate_guest_session(db, guest_session_id, token)
+    session = (
+        validate_claimed_guest_session(db, guest_session_id, token, candidate_id)
+        if candidate_id is not None
+        else validate_guest_session(db, guest_session_id, token)
+    )
     if not session:
         raise ValueError("Session invalide ou expirée")
 
+    locked_session = db.scalar(
+        select(GuestSession)
+        .where(GuestSession.id == session.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if locked_session is None:
+        raise ValueError("Session invalide ou expirée")
+    session = locked_session
+    if (
+        is_guest_session_expired(session.expires_at)
+        or not secrets.compare_digest(session.guest_token_hash, hash_token(token))
+    ):
+        raise ValueError("Session invalide ou expirée")
+    if candidate_id is None and session.status != "active":
+        raise ValueError("Session invalide ou expirée")
+    if candidate_id is not None and (
+        session.status != "claimed" or session.claimed_by != candidate_id
+    ):
+        raise ValueError("Session invalide ou expirée")
+
     # 2. Trouver ou créer la conversation en base de données
-    query = select(Conversation).where(Conversation.guest_session_id == session.id)
-    result = db.execute(query)
-    conv = result.scalar_one_or_none()
+    conv = db.scalar(
+        select(Conversation).where(Conversation.guest_session_id == session.id)
+    )
 
     if not conv:
         conv = Conversation(guest_session_id=session.id, title=message[:50])
         db.add(conv)
-        db.commit()
-        db.refresh(conv)
+        db.flush()
 
     conv_id_str = str(conv.id)
+    prior_context = get_or_restore_context(db, redis, conv.id)
+
+    user_message_count = db.scalar(
+        select(func.count())
+        .select_from(Message)
+        .where(
+            Message.conversation_id == conv.id,
+            Message.role == "user",
+        )
+    ) or 0
+    if user_message_count >= settings.guest_session_max_messages:
+        raise ChatMessageLimitExceeded(
+            "La limite de messages pour cette session est atteinte."
+        )
 
     # 3. Sauvegarder le message de l'utilisateur (Redis + PostgreSQL)
     push_message(redis, conv_id_str, "user", message)
     db_message = Message(conversation_id=conv.id, role="user", content=message)
     db.add(db_message)
+    activity_time = datetime.now(timezone.utc)
+    session.last_activity_at = activity_time
+    session.expires_at = activity_time + timedelta(
+        hours=settings.guest_session_ttl_hours
+    )
+    conv.updated_at = activity_time
     db.commit()
 
     # 4. Récupérer la mémoire : messages récents + profil du candidat (SA-37)
     context = get_context(redis, conv_id_str)
-    profile = update_candidate_profile(redis, conv_id_str, message, first_message=len(context) == 1)
+    profile = update_candidate_profile(
+        db,
+        redis,
+        conv.id,
+        message,
+        first_message=not prior_context,
+    )
 
     # 5. Génération de la réponse par le LLM (gemma4:e4b via Ollama, choisi dans SA-33)
     try:
@@ -62,6 +157,7 @@ def handle_chat_message(
     push_message(redis, conv_id_str, "assistant", answer)
     db_reply = Message(conversation_id=conv.id, role="assistant", content=answer)
     db.add(db_reply)
+    conv.updated_at = datetime.now(timezone.utc)
     db.commit()
 
     return {

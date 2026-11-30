@@ -1,10 +1,15 @@
 
 services:
+  # ==========================================
+  # ENVIRONNEMENT DE DEVELOPPEMENT
+  # ==========================================
+
   db:
     image: pgvector/pgvector:pg16
     container_name: smartcampus-db
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - .env
     ports:
       - "5432:5432"
     volumes:
@@ -30,14 +35,15 @@ services:
     container_name: smartcampus-ollama
     restart: unless-stopped
     environment:
-      OLLAMA_KEEP_ALIVE: "-1"   # le modèle reste en mémoire (son chargement dans Docker prend plusieurs minutes)
+      OLLAMA_KEEP_ALIVE: "-1"
     volumes:
       - ollama_data:/root/.ollama
 
   backend:
     build: ./backend
     container_name: smartcampus-backend
-    env_file: .env
+    env_file:
+      - .env
     environment:
       DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
       REDIS_URL: redis://redis:6379/0
@@ -53,6 +59,24 @@ services:
         condition: service_started
       ollama:
         condition: service_started
+      guest-session-cleanup:
+        condition: service_started
+
+  guest-session-cleanup:
+    build: ./backend
+    container_name: smartcampus-guest-cleanup
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      GUEST_SESSION_CLEANUP_EXPECTED_DATABASE: "${POSTGRES_DB}"
+    command: ["python", "-m", "app.tasks.cleanup_guest_sessions", "--interval", "3600"]
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
@@ -70,7 +94,104 @@ services:
     depends_on:
       - backend
 
+  # ==========================================
+  # ENVIRONNEMENT DE TEST - EPIC 23
+  # ==========================================
+
+
+  test-postgres:
+    image: pgvector/pgvector:pg16
+    container_name: smartcampus-test-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smartcampus_test
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
+      POSTGRES_DB: smartcampus_test
+    ports:
+      - "5435:5432"
+    volumes:
+      - test_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartcampus_test -d smartcampus_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - smartcampus-test-net
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: smartcampus-redis-test
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    networks:
+      - smartcampus-test-net
+
+
+  backend-test:
+    build: ./backend
+    container_name: smartcampus-backend-test
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.docker-test
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend:/app
+    networks:
+      - smartcampus-test-net
+
+  guest-session-cleanup-test:
+    build: ./backend
+    container_name: smartcampus-guest-cleanup-test
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.docker-test
+    environment:
+      GUEST_SESSION_CLEANUP_EXPECTED_DATABASE: smartcampus_test
+    command: ["python", "-m", "app.tasks.cleanup_guest_sessions", "--interval", "3600"]
+    volumes:
+      - ./backend:/app
+    depends_on:
+      test-postgres:
+        condition: service_healthy
+    networks:
+      - smartcampus-test-net
+    profiles:
+      - test-cleanup
+
+  frontend-test:
+    build: ./frontend
+    container_name: smartcampus-frontend-test
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8001
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend-test
+
+# ==========================================
+# VOLUMES
+# ==========================================
+
 volumes:
   postgres_data:
   redis_data:
   ollama_data:
+  test_postgres_data:
+
+# ==========================================
+# RESEAU DE TEST
+# ==========================================
+
+networks:
+  smartcampus-test-net:
+    external: true
