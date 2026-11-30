@@ -1,10 +1,14 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
+
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ConditionAdmissionCreate(BaseModel):
+    statut_publication: str = "publie"
+    date_debut_validite: Optional[date] = None
+    date_fin_validite: Optional[date] = None
     programme_id: Optional[int] = Field(
         None,
         ge=1,
@@ -20,6 +24,7 @@ class ConditionAdmissionCreate(BaseModel):
     valeur: Optional[str] = Field(None, max_length=100)
     obligatoire: bool = True
     actif: bool = True
+    
 
     @field_validator("type_condition", "description")
     @classmethod
@@ -49,6 +54,9 @@ class ConditionAdmissionCreate(BaseModel):
 
 
 class ConditionAdmissionUpdate(BaseModel):
+    statut_publication: Optional[str] = None
+    date_debut_validite: Optional[date] = None
+    date_fin_validite: Optional[date] = None
     programme_id: Optional[int] = Field(None, ge=1)
     programme_pedagogique_id: Optional[int] = Field(None, ge=1)
     type_condition: Optional[str] = Field(None, min_length=1, max_length=50)
@@ -90,6 +98,9 @@ class ConditionAdmissionUpdate(BaseModel):
 
 
 class ConditionAdmissionRead(BaseModel):
+    statut_publication: str
+    date_debut_validite: Optional[date] = None
+    date_fin_validite: Optional[date] = None
     id: int
     programme_id: Optional[int] = None
     programme_pedagogique_id: Optional[int] = None
