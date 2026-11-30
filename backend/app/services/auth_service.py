@@ -17,6 +17,8 @@ def register_user(
     email: str,
     password: str,
     full_name: str,
+    *,
+    commit: bool = True,
 ) -> User:
     existing = db.scalar(select(User).where(User.email == email))
     if existing:
@@ -30,11 +32,14 @@ def register_user(
     )
     db.add(new_user)
     try:
-        db.commit()
+        db.flush()
+        if commit:
+            db.commit()
     except IntegrityError:
         db.rollback()
         raise ValueError("Cet email est déjà utilisé.")
-    db.refresh(new_user)
+    if commit:
+        db.refresh(new_user)
     return new_user
 
 
@@ -52,5 +57,12 @@ def authenticate_user(db: Session, email: str, password: str) -> dict:
     return {
         "access_token": token,
         "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "role": user.role,
+            "is_active": user.is_active,
+        },
         "role": user.role,
     }
