@@ -61,8 +61,10 @@ def main() -> None:
         cur.execute("DELETE FROM documents WHERE titre LIKE %s", ("[TEST]%",))
 
         for titre, etablissement, chunks in TEST_DOCUMENTS:
+            # Version 1, déjà indexée : c'est elle que la recherche utilisera.
             cur.execute(
-                "INSERT INTO documents (titre, etablissement) VALUES (%s, %s) RETURNING id",
+                """INSERT INTO documents (titre, etablissement, status, current_version, indexed_version)
+                   VALUES (%s, %s, 'indexed', 1, 1) RETURNING id""",
                 (titre, etablissement),
             )
             document_id = cur.fetchone()[0]
@@ -70,9 +72,9 @@ def main() -> None:
             for index, (programme, page, contenu) in enumerate(chunks):
                 cur.execute(
                     """INSERT INTO document_chunks
-                       (document_id, etablissement, programme, titre_document, page,
-                        chunk_index, contenu, embedding, content_hash)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                       (document_id, document_version, etablissement, programme, titre_document,
+                        page, chunk_index, contenu, embedding, content_hash)
+                       VALUES (%s, 1, %s, %s, %s, %s, %s, %s, %s, %s)""",
                     (
                         document_id, etablissement, programme, titre, page, index, contenu,
                         np.asarray(next(vecteurs), dtype=np.float32),

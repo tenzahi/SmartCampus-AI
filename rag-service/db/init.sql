@@ -1,6 +1,7 @@
 -- Tables de TEST pour SA-53.
 -- document_chunks = le format convenu avec Rim (SA-46).
 -- documents = version minimale pour tester ; la vraie table vient de Rim (SA-42).
+-- Versions (comme le code de Rim) : la recherche lit seulement document_version = documents.indexed_version.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -9,12 +10,16 @@ CREATE TABLE IF NOT EXISTS documents (
   titre         VARCHAR(255) NOT NULL,
   etablissement VARCHAR(10)  NOT NULL,   -- 'IIT' ou 'ISB'
   fichier       VARCHAR(500),
+  status          VARCHAR(30) NOT NULL DEFAULT 'pending',
+  current_version INTEGER     NOT NULL DEFAULT 1,
+  indexed_version INTEGER,                -- version utilisée par la recherche (NULL = pas encore indexé)
   created_at    TIMESTAMP DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS document_chunks (
   id             SERIAL PRIMARY KEY,
   document_id    INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  document_version INTEGER    NOT NULL,
   etablissement  VARCHAR(10)  NOT NULL,   -- 'IIT' ou 'ISB'
   programme      VARCHAR(100),            -- 'Licence', 'Prépa', 'Ingénierie'...
   titre_document VARCHAR(255) NOT NULL,

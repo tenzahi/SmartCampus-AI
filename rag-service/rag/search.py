@@ -22,13 +22,16 @@ MAX_TOP_K = 20
 # score = similarité cosinus : proche de 1 = très proche du sens de la question.
 # Remarque : le filtre WHERE s'applique après l'index HNSW ; avec peu de données c'est sans effet.
 _SEARCH_SQL = """
-SELECT id, document_id, etablissement, programme, titre_document, page,
-       chunk_index, contenu,
-       1 - (embedding <=> %(vec)s) AS score
-FROM document_chunks
-WHERE (%(etab)s::varchar IS NULL OR etablissement = %(etab)s)
-  AND (%(prog)s::varchar IS NULL OR programme ILIKE %(prog)s)
-ORDER BY embedding <=> %(vec)s
+SELECT c.id, c.document_id, c.etablissement, c.programme, c.titre_document, c.page,
+       c.chunk_index, c.contenu,
+       1 - (c.embedding <=> %(vec)s) AS score
+FROM document_chunks c
+JOIN documents d
+  ON d.id = c.document_id
+ AND c.document_version = d.indexed_version   -- seulement la version active
+WHERE (%(etab)s::varchar IS NULL OR c.etablissement = %(etab)s)
+  AND (%(prog)s::varchar IS NULL OR c.programme ILIKE %(prog)s)
+ORDER BY c.embedding <=> %(vec)s
 LIMIT %(k)s
 """
 
