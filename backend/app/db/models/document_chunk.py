@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -17,6 +18,14 @@ from app.db.base import Base
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
+    __table_args__ = (
+    UniqueConstraint(
+        "document_id",
+        "document_version",
+        "chunk_index",
+        name="uq_document_chunk_version_index",
+    ),
+)
 
     id: Mapped[int] = mapped_column(primary_key=True)
 

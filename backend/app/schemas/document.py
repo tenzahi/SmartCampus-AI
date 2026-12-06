@@ -1,8 +1,9 @@
-
+﻿
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class DocumentCreate(BaseModel):
     original_filename: str = Field(..., min_length=1, max_length=255)

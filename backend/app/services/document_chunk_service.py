@@ -13,31 +13,30 @@ class DocumentChunkService:
         document_id: int,
         document_version: int,
     ) -> None:
-        """Supprime les chunks d'une version précise du document."""
-
         statement = delete(DocumentChunk).where(
             DocumentChunk.document_id == document_id,
             DocumentChunk.document_version == document_version,
         )
-
         db.execute(statement)
+        db.flush()
 
     @staticmethod
     def create_chunks(
         db: Session,
         chunks: list[dict],
     ) -> list[DocumentChunk]:
-        """Ajoute plusieurs chunks à la session."""
+        if not chunks:
+            return []
 
-        document_chunks = [
+        records = [
             DocumentChunk(**chunk)
             for chunk in chunks
         ]
 
-        db.add_all(document_chunks)
+        db.add_all(records)
         db.flush()
 
-        return document_chunks
+        return records
 
     @staticmethod
     def get_document_chunks(
@@ -45,8 +44,6 @@ class DocumentChunkService:
         document_id: int,
         document_version: int,
     ) -> list[DocumentChunk]:
-        """Récupère les chunks d'une version du document."""
-
         statement = (
             select(DocumentChunk)
             .where(

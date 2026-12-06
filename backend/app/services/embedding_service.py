@@ -9,9 +9,8 @@ EMBEDDING_DIMENSION = 1024
 
 
 def generate_embedding(text: str) -> list[float]:
-    """
-    Génère un embedding avec BGE-M3 via Ollama.
-    """
+    """Génère un embedding avec BGE-M3 via Ollama."""
+
     if not text or not text.strip():
         raise ValueError("Le texte ne peut pas être vide.")
 
@@ -29,7 +28,12 @@ def generate_embedding(text: str) -> list[float]:
         response.raise_for_status()
 
         data = response.json()
-        embedding = data["embeddings"][0]
+        embeddings = data.get("embeddings")
+
+        if not embeddings or not isinstance(embeddings, list):
+            raise RuntimeError("Ollama n'a retourné aucun embedding.")
+
+        embedding = embeddings[0]
 
         if len(embedding) != EMBEDDING_DIMENSION:
             raise ValueError(
@@ -46,7 +50,9 @@ def generate_embedding(text: str) -> list[float]:
 
 
 def generate_embeddings(texts: list[str]) -> list[list[float]]:
-    """
-    Génère les embeddings de plusieurs textes.
-    """
+    """Génère les embeddings de plusieurs textes."""
+
+    if not texts:
+        return []
+
     return [generate_embedding(text) for text in texts]
