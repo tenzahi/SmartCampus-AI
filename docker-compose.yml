@@ -33,6 +33,8 @@ services:
     image: ollama/ollama:latest
     container_name: smartcampus-ollama
     restart: unless-stopped
+    ports:
+      - "11434:11434"
     environment:
       OLLAMA_KEEP_ALIVE: "-1"
     volumes:
