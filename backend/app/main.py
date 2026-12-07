@@ -76,9 +76,13 @@ class DocumentIndexingWorker:
         self._snapshot_source = None
         self._orchestrator = None
         self._executor = None
+        self._state_store = None
 
         # Pour injection de dépendances en tests
         self._init_adapters_called = False
+
+        # Suivi des tâches en cours pour l'arrêt gracieux
+        self._inflight_tasks: set[asyncio.Task] = set()
 
     def _init_adapters(self) -> None:
         """Initialise les adaptateurs Rim réels (PostgreSQL, Ollama, etc.).
@@ -156,13 +160,26 @@ class DocumentIndexingWorker:
         self._running = False
         self._shutdown_event.set()
 
+        # Attendre les tâches en cours (traitement de documents)
+        if self._inflight_tasks:
+            try:
+                await asyncio.wait_for(
+                    asyncio.gather(*self._inflight_tasks, return_exceptions=True),
+                    timeout=self._shutdown_timeout,
+                )
+            except asyncio.TimeoutError:
+                logging.warning(
+                    f"Timeout d'arrêt du worker après {self._shutdown_timeout}s "
+                    f"({len(self._inflight_tasks)} traitements en cours non terminés)"
+                )
+
         if self._task is not None:
             try:
                 await asyncio.wait_for(self._task, timeout=self._shutdown_timeout)
-            except asyncio.TimeoutError:
+            except (asyncio.TimeoutError, asyncio.CancelledError):
                 logging.warning(
-                    f"Worker d'indexation : arrêt forcé après {self._shutdown_timeout}s "
-                    f"(traitements en cours non terminés)"
+                    f"Timeout d'arrêt du worker après {self._shutdown_timeout}s "
+                    f"(boucle principale non terminée)"
                 )
                 self._task.cancel()
                 try:
@@ -198,32 +215,65 @@ class DocumentIndexingWorker:
                 await asyncio.sleep(1.0)
 
     async def _process_batch(self) -> None:
-        """Traite un lot de documents."""
+        """Traite un lot de documents en paginant à travers tous les documents.
+
+        Nettoie également les états orphelins (documents présents dans le
+        store d'état mais absents de la source de snapshots, i.e. supprimés).
+        """
         if self._snapshot_source is None or self._orchestrator is None:
             logging.warning("Worker d'indexation : adaptateurs non initialisés")
             return
 
-        try:
-            doc_ids = self._snapshot_source.list_document_ids(
-                after_id=0, limit=self._batch_size
-            )
-        except Exception as e:
-            logging.exception(f"Erreur list_document_ids : {e}")
-            return
-
-        for doc_id in doc_ids:
-            if not self._running:
-                break
-
+        after_id = 0
+        processed_ids: set[int] = set()
+        while self._running:
             try:
-                # Traiter dans un thread pour ne pas bloquer la boucle d'événements
-                loop = asyncio.get_event_loop()
-                await loop.run_in_executor(
-                    None, self._orchestrator.process_document, doc_id
+                doc_ids = self._snapshot_source.list_document_ids(
+                    after_id=after_id, limit=self._batch_size
                 )
             except Exception as e:
-                logging.exception(f"Erreur traitement document {doc_id} : {e}")
-                # Continuer avec le document suivant
+                logging.exception(f"Erreur list_document_ids : {e}")
+                return
+
+            if not doc_ids:
+                break
+
+            for doc_id in doc_ids:
+                processed_ids.add(doc_id)
+
+                try:
+                    # Traiter dans un thread pour ne pas bloquer la boucle d'événements
+                    loop = asyncio.get_event_loop()
+                    task = loop.run_in_executor(
+                        None, self._orchestrator.process_document, doc_id
+                    )
+                    self._inflight_tasks.add(task)
+                    task.add_done_callback(self._inflight_tasks.discard)
+                    await task
+                except asyncio.CancelledError:
+                    # Arrêt demandé : ne pas traiter le reste du lot
+                    break
+                except Exception as e:
+                    logging.exception(f"Erreur traitement document {doc_id} : {e}")
+                    # Continuer avec le document suivant
+
+            # Pagination: le dernier ID traité devient le after_id pour la page suivante
+            after_id = doc_ids[-1]
+
+        # Nettoyage des états orphelins : documents présents dans le store
+        # d'état mais absents de la source de snapshots (supprimés physiquement).
+        if self._state_store is not None:
+            known_ids = self._state_store.known_document_ids()
+            orphans = known_ids - processed_ids
+            for orphan_id in orphans:
+                try:
+                    # Vérifier que l'état orphelin est vraiment absent du snapshot source
+                    if self._snapshot_source.get_snapshot(orphan_id) is None:
+                        self._state_store.delete(orphan_id)
+                except Exception as e:
+                    logging.exception(
+                        f"Erreur nettoyage orphelin document {orphan_id} : {e}"
+                    )
 
 
 # Instance globale pour le lifespan

@@ -152,6 +152,7 @@ def make_worker_with_fakes(
     # Injecter les fakes et désactiver _init_adapters
     worker._snapshot_source = source
     worker._orchestrator = orchestrator
+    worker._state_store = store
     worker._init_adapters = lambda: None  # type: ignore[method-assign]
 
     return worker, source, inspector, store, idx, lk
@@ -351,13 +352,7 @@ async def test_worker_batch_size_limit() -> None:
     )
 
     await worker.start()
-    await asyncio.sleep(0.05)
-    await worker.stop()
-
-    # Seulement 10 documents traités (batch_size * nb de cycles nécessaires?)
-    # Attendre un peu plus pour laisser le temps à tous les cycles de se finir
-    # 0.1s est suffisant pour plusieurs cycles avec les Fakes
-    await asyncio.sleep(0.1)
+    await asyncio.sleep(0.2)
     await worker.stop()
 
     # Tous les 100 documents doivent être traités
