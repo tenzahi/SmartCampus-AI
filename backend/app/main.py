@@ -1,4 +1,3 @@
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -16,8 +15,12 @@ from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
 from app.api.routes.documents import router as documents_router
 
+import asyncio
+import logging
 import threading
+from concurrent.futures import Future
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from app.core.environment import is_production
 from app.core.exceptions import (
@@ -25,13 +28,238 @@ from app.core.exceptions import (
     smartcampus_exception_handler
 )
 from app.services.llm_client import warm_up_model
+from app.core.database import engine
+from app.db.session import SessionLocal
+
+
+# ----------------------------------------------------------------------
+# Worker d'indexation SA-47 (périodique, non-bloquant)
+# ----------------------------------------------------------------------
+class DocumentIndexingWorker:
+    """Worker périodique qui traite les documents en attente d'indexation.
+
+    - Découvre les documents via DocumentSnapshotSource.list_document_ids
+    - Traite chaque document avec orchestrator.process_document(doc_id) dans un thread
+    - Utilise le verrou PostgreSQL existant (PostgresAdvisoryDocumentLock)
+    - Crée/ferme ses propres sessions SQLAlchemy par document
+    - Gère les erreurs par document sans arrêter le worker
+    - Arrêt gracieux : stoppe la planification, attend les traitements actifs (timeout)
+    """
+
+    def __init__(
+        self,
+        *,
+        interval_seconds: float = 30.0,
+        batch_size: int = 10,
+        shutdown_timeout_seconds: float = 30.0,
+        max_attempts: int = 3,
+    ) -> None:
+        if interval_seconds <= 0:
+            raise ValueError("interval_seconds doit être > 0")
+        if batch_size <= 0:
+            raise ValueError("batch_size doit être > 0")
+        if shutdown_timeout_seconds <= 0:
+            raise ValueError("shutdown_timeout_seconds doit être > 0")
+        if max_attempts < 1:
+            raise ValueError("max_attempts doit être >= 1")
+
+        self._interval = interval_seconds
+        self._batch_size = batch_size
+        self._shutdown_timeout = shutdown_timeout_seconds
+        self._max_attempts = max_attempts
+
+        self._running = False
+        self._task: Optional[asyncio.Task] = None
+        self._shutdown_event = asyncio.Event()
+
+        # Adaptateurs (initialisés au démarrage)
+        self._snapshot_source = None
+        self._orchestrator = None
+        self._executor = None
+
+        # Pour injection de dépendances en tests
+        self._init_adapters_called = False
+
+    def _init_adapters(self) -> None:
+        """Initialise les adaptateurs Rim réels (PostgreSQL, Ollama, etc.).
+
+        Cette méthode est appelée une seule fois au démarrage du worker.
+        Elle peut être remplacée (monkeypatch) en tests pour injecter des fakes.
+        """
+        if self._init_adapters_called:
+            return
+
+        # Import tardif pour éviter les dépendances circulaires
+        from app.services.document_indexing import (
+            DocumentChangeDetector,
+            DocumentIndexingOrchestrator,
+            InMemoryIndexStateStore,
+        )
+        from app.services.document_indexing.rim_integration import (
+            PostgresSnapshotSource,
+            PostgresChunkInspector,
+            PostgresIndexer,
+            PostgresAdvisoryDocumentLock,
+        )
+        from app.db.session import SessionLocal
+
+        session_factory = SessionLocal
+
+        self._snapshot_source = PostgresSnapshotSource(session_factory)
+        self._chunk_inspector = PostgresChunkInspector(session_factory)
+        self._indexer = PostgresIndexer(session_factory)
+        self._lock = PostgresAdvisoryDocumentLock(session_factory)
+        self._state_store = InMemoryIndexStateStore()
+
+        self._detector = DocumentChangeDetector(
+            snapshots=self._snapshot_source,
+            chunks=self._chunk_inspector,
+            states=self._state_store,
+            max_attempts=self._max_attempts,
+        )
+
+        self._orchestrator = DocumentIndexingOrchestrator(
+            snapshots=self._snapshot_source,
+            chunks=self._chunk_inspector,
+            states=self._state_store,
+            indexer=self._indexer,
+            lock=self._lock,
+            detector=self._detector,
+            max_attempts=self._max_attempts,
+        )
+
+        self._init_adapters_called = True
+
+    async def start(self) -> None:
+        """Démarre le worker."""
+        if self._running:
+            return
+
+        # Initialiser les adaptateurs si pas déjà fait (tests injectent avant start)
+        if not self._init_adapters_called:
+            self._init_adapters()
+
+        self._running = True
+        self._shutdown_event.clear()
+        self._task = asyncio.create_task(self._run_loop())
+
+    async def stop(self) -> None:
+        """Arrête le worker gracieusement.
+
+        - Signale l'arrêt (stoppe la planification)
+        - Attend la fin des traitements en cours (avec timeout)
+        - Nettoie la tâche
+        """
+        if not self._running:
+            return
+
+        self._running = False
+        self._shutdown_event.set()
+
+        if self._task is not None:
+            try:
+                await asyncio.wait_for(self._task, timeout=self._shutdown_timeout)
+            except asyncio.TimeoutError:
+                logging.warning(
+                    f"Worker d'indexation : arrêt forcé après {self._shutdown_timeout}s "
+                    f"(traitements en cours non terminés)"
+                )
+                self._task.cancel()
+                try:
+                    await self._task
+                except asyncio.CancelledError:
+                    pass
+            self._task = None
+
+    async def _run_loop(self) -> None:
+        """Boucle principale du worker."""
+        while self._running:
+            try:
+                # Attendre l'intervalle ou signal d'arrêt
+                try:
+                    await asyncio.wait_for(
+                        self._shutdown_event.wait(),
+                        timeout=self._interval
+                    )
+                    # Shutdown signalé
+                    break
+                except asyncio.TimeoutError:
+                    # Intervalle écoulé, continuer le traitement
+                    pass
+
+                if not self._running:
+                    break
+
+                await self._process_batch()
+
+            except Exception as e:
+                logging.exception(f"Erreur inattendue dans le worker d'indexation : {e}")
+                # Éviter boucle serrée en cas d'erreur persistante
+                await asyncio.sleep(1.0)
+
+    async def _process_batch(self) -> None:
+        """Traite un lot de documents."""
+        if self._snapshot_source is None or self._orchestrator is None:
+            logging.warning("Worker d'indexation : adaptateurs non initialisés")
+            return
+
+        try:
+            doc_ids = self._snapshot_source.list_document_ids(
+                after_id=0, limit=self._batch_size
+            )
+        except Exception as e:
+            logging.exception(f"Erreur list_document_ids : {e}")
+            return
+
+        for doc_id in doc_ids:
+            if not self._running:
+                break
+
+            try:
+                # Traiter dans un thread pour ne pas bloquer la boucle d'événements
+                loop = asyncio.get_event_loop()
+                await loop.run_in_executor(
+                    None, self._orchestrator.process_document, doc_id
+                )
+            except Exception as e:
+                logging.exception(f"Erreur traitement document {doc_id} : {e}")
+                # Continuer avec le document suivant
+
+
+# Instance globale pour le lifespan
+_indexing_worker: Optional[DocumentIndexingWorker] = None
+
+
+def get_indexing_worker() -> Optional[DocumentIndexingWorker]:
+    """Retourne l'instance globale du worker (pour tests/diagnostics)."""
+    return _indexing_worker
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Gestion du cycle de vie de l'application."""
+    global _indexing_worker
+
     # Charge le modèle LLM en arrière-plan dès le démarrage.
     threading.Thread(target=warm_up_model, daemon=True).start()
-    yield
+
+    # Démarre le worker d'indexation SA-47
+    _indexing_worker = DocumentIndexingWorker(
+        interval_seconds=30.0,
+        batch_size=10,
+        shutdown_timeout_seconds=30.0,
+        max_attempts=3,
+    )
+    await _indexing_worker.start()
+    logging.info("Worker d'indexation SA-47 démarré")
+
+    try:
+        yield
+    finally:
+        # Arrêt gracieux du worker
+        if _indexing_worker is not None:
+            await _indexing_worker.stop()
+            logging.info("Worker d'indexation SA-47 arrêté")
 
 
 app = FastAPI(
@@ -93,3 +321,6 @@ app.include_router(users_router)
 app.include_router(chat_sessions_router)
 app.include_router(chat_router)
 app.include_router(conversations_router)
+
+# SA-47 : Gestion documentaire (Rim)
+app.include_router(documents_router)
