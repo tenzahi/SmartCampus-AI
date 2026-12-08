@@ -158,6 +158,28 @@ def make_worker_with_fakes(
     return worker, source, inspector, store, idx, lk
 
 
+async def _wait_until(
+    predicate,
+    *,
+    timeout: float = 10.0,
+    interval: float = 0.01,
+) -> bool:
+    """Attend qu'une condition devienne vraie (synchronisation déterministe).
+
+    Remplace les ``asyncio.sleep(<durée fixe>)`` qui rendaient les tests de
+    pagination dépendants de la vitesse de la machine : un ``sleep`` trop court
+    pouvait interrompre le worker avant la dernière page alors que la logique
+    de production était correcte.
+    """
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while not predicate():
+        if loop.time() >= deadline:
+            return False
+        await asyncio.sleep(interval)
+    return True
+
+
 @pytest.mark.asyncio
 async def test_worker_start_stop() -> None:
     """Le worker démarre et s'arrête proprement."""
@@ -338,7 +360,7 @@ async def test_worker_no_duplicate_processing_per_batch() -> None:
 
 @pytest.mark.asyncio
 async def test_worker_batch_size_limit() -> None:
-    """Le worker respecte la taille de batch configurée."""
+    """Le worker respecte la taille de batch configurée et pagine tous les documents."""
     snapshots = {i: snapshot(i) for i in range(1, 101)}
     stats = {i: good_stats(i) for i in range(1, 101)}
     states = [pending_state(i, "source-v1") for i in range(1, 101)]
@@ -352,9 +374,17 @@ async def test_worker_batch_size_limit() -> None:
     )
 
     await worker.start()
-    await asyncio.sleep(0.2)
-    await worker.stop()
+    try:
+        # Attente déterministe : on ne dépend pas d'un sleep fixe. Le worker
+        # doit paginer 10 pages de 10 sans jamais bloquer au-delà du batch.
+        completed = await _wait_until(lambda: len(indexer.calls) >= 100)
+    finally:
+        await worker.stop()
 
+    assert completed, (
+        f"Seulement {len(indexer.calls)} documents traités sur 100 "
+        f"avec batch_size=10"
+    )
     # Tous les 100 documents doivent être traités
     assert len(indexer.calls) == 100
     assert set(indexer.calls) == set(range(1, 101))
@@ -425,11 +455,18 @@ async def test_worker_pagination_all_pages() -> None:
     )
 
     await worker.start()
-    # Laisser le temps à un cycle complet de s'exécuter
-    await asyncio.sleep(0.1)
-    await worker.stop()
+    try:
+        # Attente déterministe : même correctif que pour les autres tests de
+        # pagination, un sleep fixe pouvait interrompre le cycle avant la 3e page.
+        completed = await _wait_until(lambda: len(indexer.calls) >= 120)
+    finally:
+        await worker.stop()
 
     # Les 120 documents doivent avoir été traités au cours du cycle
+    assert completed, (
+        f"Cycle de pagination incomplet : {len(indexer.calls)} documents "
+        f"traités sur 120"
+    )
     assert len(indexer.calls) == 120, f"Expected 120 calls, got {len(indexer.calls)}: {indexer.calls}"
     # Vérifier que tous les IDs de 1 à 120 sont présents
     assert set(indexer.calls) == set(range(1, 121))
@@ -491,8 +528,7 @@ async def test_worker_pagination_restarts_from_beginning() -> None:
 @pytest.mark.asyncio
 async def test_worker_pagination_error_does_not_stop_next_pages() -> None:
     """Une erreur sur un document n'empêche pas les pages suivantes d'être traitées."""
-    # 120 documents, batch_size=50
-    # L'indexer échoue sur le doc 25 (page 1) et doc 75 (page 2)
+    # 120 documents, batch_size=50 -> 3 pages (50, 50, 20)
     indexer = FakeIndexer(fail_times=2, error=RuntimeError("boom"))
 
     snapshots = {i: snapshot(i) for i in range(1, 121)}
@@ -509,17 +545,24 @@ async def test_worker_pagination_error_does_not_stop_next_pages() -> None:
     )
 
     await worker.start()
-    await asyncio.sleep(0.1)
-    await worker.stop()
+    try:
+        # Attente déterministe de la 3e page : un sleep fixe interrompait
+        # parfois le worker après 2 pages (100 documents) alors que la
+        # logique de production continuait correctement.
+        completed = await _wait_until(lambda: len(indexer.calls) >= 120)
+    finally:
+        await worker.stop()
 
     # Les 120 documents ont été tentés (appelés), même ceux après les erreurs
+    assert completed, (
+        f"Les pages suivantes n'ont pas été traitées après une erreur : "
+        f"{len(indexer.calls)} documents tentés sur 120"
+    )
     assert len(indexer.calls) == 120, f"Expected 120 calls, got {len(indexer.calls)}"
     assert set(indexer.calls) == set(range(1, 121))
 
-    # Doc 25 et 75 ont échoué -> retry_scheduled
-    # (FakeIndexer.fail_times=2 signifie que les 2 premiers appels échouent)
-    # Comme les docs sont traités dans l'ordre 1..120, les échecs sont sur doc 1 et 2
-    # On vérifie juste qu'il y a des retry
+    # FakeIndexer.fail_times=2 : les 2 premiers appels échouent. Les documents
+    # sont traités dans l'ordre 1..120, donc les échecs portent sur doc 1 et 2.
     retry_count = sum(1 for i in range(1, 121) if store.get(i).status is IndexStateStatus.RETRY)
     assert retry_count >= 2, "Au moins 2 documents devraient être en retry"
 

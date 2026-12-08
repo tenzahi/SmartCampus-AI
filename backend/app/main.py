@@ -100,19 +100,21 @@ class DocumentIndexingWorker:
             InMemoryIndexStateStore,
         )
         from app.services.document_indexing.rim_integration import (
-            PostgresSnapshotSource,
-            PostgresChunkInspector,
-            PostgresIndexer,
+            RimDocumentSnapshotSource,
+            RimChunkInspector,
+            RimDocumentIndexer,
             PostgresAdvisoryDocumentLock,
         )
-        from app.db.session import SessionLocal
 
+        # Les composants SA-47 lisent le schema Rim via des sessions issues de
+        # ``SessionLocal`` ; le verrou consultatif PostgreSQL exige lui un
+        # ``Engine`` (il conserve une connexion dediee par document verrouille).
         session_factory = SessionLocal
 
-        self._snapshot_source = PostgresSnapshotSource(session_factory)
-        self._chunk_inspector = PostgresChunkInspector(session_factory)
-        self._indexer = PostgresIndexer(session_factory)
-        self._lock = PostgresAdvisoryDocumentLock(session_factory)
+        self._snapshot_source = RimDocumentSnapshotSource(session_factory)
+        self._chunk_inspector = RimChunkInspector(session_factory)
+        self._indexer = RimDocumentIndexer(session_factory)
+        self._lock = PostgresAdvisoryDocumentLock(engine)
         self._state_store = InMemoryIndexStateStore()
 
         self._detector = DocumentChangeDetector(
