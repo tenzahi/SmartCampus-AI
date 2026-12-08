@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,15 @@ from app.db.session import get_db
 
 
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
+
+
+def _display_title(title: str | None, first_user_message: str | None) -> str | None:
+    if title and title.strip():
+        return title
+    if first_user_message:
+        normalized = " ".join(first_user_message.split())
+        return normalized[:200] or None
+    return None
 
 
 @router.get("")
@@ -22,10 +31,37 @@ def list_my_conversations(
         .where(Conversation.candidate_id == current_user.id)
         .order_by(Conversation.updated_at.desc())
     ).all()
+    conversation_ids = [conversation.id for conversation in conversations]
+    first_messages: dict[uuid.UUID, str] = {}
+    if conversation_ids:
+        first_message_content = (
+            select(Message.content)
+            .where(
+                Message.conversation_id == Conversation.id,
+                Message.role == "user",
+            )
+            .order_by(Message.created_at.asc(), Message.id.asc())
+            .limit(1)
+            .correlate(Conversation)
+            .scalar_subquery()
+        )
+        first_messages = {
+            conversation_id: content
+            for conversation_id, content in db.execute(
+                select(Conversation.id, first_message_content).where(
+                    Conversation.id.in_(conversation_ids)
+                )
+            ).all()
+            if content is not None
+        }
+
     return [
         {
             "id": str(conversation.id),
-            "title": conversation.title,
+            "title": _display_title(
+                conversation.title,
+                first_messages.get(conversation.id),
+            ),
             "created_at": conversation.created_at,
             "updated_at": conversation.updated_at,
         }
@@ -60,7 +96,17 @@ def get_my_conversation(
     ).all()
     return {
         "id": str(conversation.id),
-        "title": conversation.title,
+        "title": _display_title(
+            conversation.title,
+            next(
+                (
+                    message.content
+                    for message in messages
+                    if message.role == "user"
+                ),
+                None,
+            ),
+        ),
         "messages": [
             {
                 "id": message.id,

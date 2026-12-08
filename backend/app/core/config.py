@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic_settings import BaseSettings
 
 
@@ -17,6 +19,15 @@ class Settings(BaseSettings):
     ollama_timeout_seconds: int = 180
     # Délai pour le premier chargement du modèle en mémoire (environ 8 min dans Docker sur CPU)
     ollama_load_timeout_seconds: int = 900
+    equivalence_upload_max_bytes: int = 10 * 1024 * 1024
+    equivalence_storage_dir: Path = (
+        Path.home() / ".smartcampus" / "equivalence-documents"
+    )
+    equivalence_ocr_languages: str = "fra+eng"
+    equivalence_ocr_tesseract_cmd: str = "tesseract"
+    equivalence_ocr_dpi: int = 200
+    equivalence_ocr_max_pixels: int = 20_000_000
+    equivalence_ocr_timeout_seconds: int = 30
 
 
 settings = Settings()

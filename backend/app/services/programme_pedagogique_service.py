@@ -1,5 +1,7 @@
 from typing import Optional
 
+from sqlalchemy.orm import Session
+
 from app.core.exceptions import SmartCampusException
 from app.services.catalogue_service import BaseCatalogueService, CatalogueRepository
 from app.services.formation_service import FormationService
@@ -45,6 +47,7 @@ class ProgrammePedagogiqueService(BaseCatalogueService):
         actif: Optional[bool] = None,
         skip: int = 0,
         limit: int = 100,
+        db: Session | None = None,
     ) -> list[dict]:
         return ProgrammePedagogiqueService.list(
             {
@@ -57,11 +60,18 @@ class ProgrammePedagogiqueService(BaseCatalogueService):
             q=q,
             skip=skip,
             limit=limit,
+            db=db,
         )
 
     @staticmethod
-    def get_programme_pedagogique_by_id(programme_pedagogique_id: int) -> Optional[dict]:
-        return ProgrammePedagogiqueService.get(programme_pedagogique_id)
+    def get_programme_pedagogique_by_id(
+        programme_pedagogique_id: int,
+        db: Session | None = None,
+    ) -> Optional[dict]:
+        return ProgrammePedagogiqueService.get(
+            programme_pedagogique_id,
+            db=db,
+        )
 
     @staticmethod
     def _valider_specialite(

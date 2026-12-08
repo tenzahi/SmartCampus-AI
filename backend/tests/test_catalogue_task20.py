@@ -40,7 +40,7 @@ def _bypass_rbac():
     """Les tests métier Task20 s'exécutent avec un rédacteur autorisé."""
     app.dependency_overrides[catalogue_writer] = lambda: {
         "id": 1,
-        "role": "admin",
+        "role": "responsable_nau",
     }
     yield
     app.dependency_overrides.pop(catalogue_writer, None)
@@ -261,6 +261,9 @@ def test_update_condition_admission_bascule_le_parent(monkeypatch):
         "valeur": "12",
         "obligatoire": True,
         "actif": True,
+        "statut_publication": "publie",
+        "date_debut_validite": None,
+        "date_fin_validite": None,
     }
     captured = {}
 
