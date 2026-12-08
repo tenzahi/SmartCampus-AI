@@ -82,6 +82,12 @@ candidate: {
       icon: "calendar",
       theme: "coral",
     },
+    {
+      label: "Équivalence académique",
+      href: "/candidate/equivalence",
+      icon: "school",
+      theme: "violet",
+    },
   ],
 },
 
@@ -92,6 +98,8 @@ candidate: {
     dashboardHref: "/responsable/dashboard",
     items: [
       { label: "Vue d’ensemble", href: "/responsable/dashboard", icon: "overview" },
+      { label: "Équivalences", href: "/responsable/equivalence", icon: "school" },
+      { label: "Rendez-vous", href: "/responsable/appointments", icon: "clipboard" },
       { label: "Candidats", href: "/responsable/candidates", icon: "users" },
       { label: "Spécialités", href: "/responsable/specialites", icon: "layers" },
       { label: "Formations", href: "/responsable/formations", icon: "book" },
