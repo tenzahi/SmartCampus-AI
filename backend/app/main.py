@@ -14,6 +14,10 @@ from app.api.routes.auth import admin_router, users_router, router as auth_route
 from app.api.routes.chat_sessions import router as chat_sessions_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
+from app.api.routes.evaluation_criteria import router as evaluation_criteria_router
+from app.api.routes.interview_evaluation import router as interview_evaluation_router
+from app.api.routes.interview_question import router as interview_question_router
+from app.api.routes.interview_session import router as interview_session_router
 
 import threading
 from contextlib import asynccontextmanager
@@ -46,6 +50,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://192.168.100.77:3000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -92,3 +97,9 @@ app.include_router(users_router)
 app.include_router(chat_sessions_router)
 app.include_router(chat_router)
 app.include_router(conversations_router)
+
+# SA-77 : évaluation d'entretiens (préfixe natif /api/interview)
+app.include_router(evaluation_criteria_router)
+app.include_router(interview_question_router)
+app.include_router(interview_session_router)
+app.include_router(interview_evaluation_router)
