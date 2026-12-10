@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import ResponsablePage from "@/components/ResponsablePage";
+import { StatusBadge } from "@/components/ui/ResponsableUI";
 import { useAuth } from "@/lib/AuthContext";
 import {
   EquivalenceReviewRequestSummary,
@@ -69,7 +70,7 @@ export default function ResponsableEquivalencePage() {
             value={candidateSearch}
             onChange={(event) => setCandidateSearch(event.target.value)}
             placeholder="Rechercher par nom ou adresse e-mail"
-            className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm text-[#172033] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
         </label>
         <label>
@@ -77,7 +78,7 @@ export default function ResponsableEquivalencePage() {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-[#172033] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           >
             {statusOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -129,15 +130,15 @@ export default function ResponsableEquivalencePage() {
                       {request.origin_degree} · {request.origin_institution}
                     </td>
                     <td className="px-5 py-4">
-                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
+                      <StatusBadge variant={request.status === "completed" ? "success" : request.status === "cancelled" ? "danger" : request.status === "review_required" ? "warning" : "info"}>
                         {statusLabel(request.status)}
-                      </span>
+                      </StatusBadge>
                     </td>
                     <td className="px-5 py-4 text-slate-700">{request.report_count}</td>
                     <td className="px-5 py-4 text-right">
                       <Link
                         href={`/responsable/equivalence/${request.id}`}
-                        className="font-medium text-blue-600 hover:text-blue-800"
+                        className="inline-flex items-center rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
                       >
                         Consulter
                       </Link>

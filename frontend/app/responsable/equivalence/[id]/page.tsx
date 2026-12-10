@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, FileText, History, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import ResponsablePage from "@/components/ResponsablePage";
 import { useAuth } from "@/lib/AuthContext";
 import {
+  ApiError,
   decideEquivalenceReport,
   EquivalenceReport,
   EquivalenceReviewRequest,
@@ -28,36 +29,45 @@ function reportStatusClass(status: string) {
 export default function ResponsableEquivalenceDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const { token } = useAuth();
-  const requestId = Number(params.id);
+  const { id } = use(params);
+  const { token, isLoading: authLoading, authError } = useAuth();
+  const requestId = Number(id);
+  const validRequestId = Number.isInteger(requestId) && requestId > 0;
   const [request, setRequest] = useState<EquivalenceReviewRequest | null>(null);
   const [selectedReport, setSelectedReport] = useState<EquivalenceReport | null>(null);
   const [comment, setComment] = useState("");
   const [pendingDecision, setPendingDecision] = useState<"validé" | "refusé" | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  const loading =
+    authLoading ||
+    Boolean(token && !authError && validRequestId && !request && !error);
+  const pageError =
+    error ||
+    (!authLoading && authError) ||
+    (!authLoading && !token && "Votre session n'est plus active. Reconnectez-vous.") ||
+    (!authLoading && !validRequestId && "Identifiant de dossier invalide.");
 
   useEffect(() => {
-    if (!token || !Number.isInteger(requestId) || requestId < 1) return;
+    if (authLoading || authError || !token || !validRequestId) return;
     let active = true;
     getEquivalenceRequestForReview(requestId, token)
       .then((data) => {
         if (active) setRequest(data);
       })
       .catch((cause) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Dossier introuvable.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (!active) return;
+        setErrorStatus(cause instanceof ApiError ? cause.status : null);
+        setError(cause instanceof Error ? cause.message : "Impossible de charger le dossier.");
       });
     return () => {
       active = false;
     };
-  }, [requestId, token]);
+  }, [authError, authLoading, requestId, token, validRequestId]);
 
   async function openReport(reportId: number) {
     if (!token) return;
@@ -115,13 +125,26 @@ export default function ResponsableEquivalenceDetailPage({
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour aux demandes
       </Link>
 
-      {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      {pageError && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          {pageError}
+        </div>
+      )}
       {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{notice}</div>}
 
       {loading ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Chargement du dossier…</p>
       ) : !request ? (
-        <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Dossier introuvable.</p>
+        <p role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+          {errorStatus === 404
+            ? "Dossier introuvable."
+            : errorStatus === 403
+              ? "Accès refusé : ce dossier est réservé au Responsable NAU autorisé."
+              : pageError || "Le dossier n'a pas pu être chargé."}
+        </p>
       ) : (
         <div className="space-y-5">
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
