@@ -18,6 +18,10 @@ from app.api.routes.equivalences import router as equivalences_router
 from app.api.routes.preinscriptions import router as preinscriptions_router
 from app.api.routes.appointments import router as appointments_router
 from app.api.routes.companion import router as companion_router
+from app.api.routes.evaluation_criteria import router as evaluation_criteria_router
+from app.api.routes.interview_evaluation import router as interview_evaluation_router
+from app.api.routes.interview_question import router as interview_question_router
+from app.api.routes.interview_session import router as interview_session_router
 
 import asyncio
 import logging
@@ -331,6 +335,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://192.168.100.77:3000",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -382,3 +387,9 @@ app.include_router(equivalences_router)
 app.include_router(preinscriptions_router)
 app.include_router(appointments_router)
 app.include_router(companion_router)
+
+# SA-77 : évaluation d'entretiens (préfixe natif /api/interview)
+app.include_router(evaluation_criteria_router)
+app.include_router(interview_question_router)
+app.include_router(interview_session_router)
+app.include_router(interview_evaluation_router)

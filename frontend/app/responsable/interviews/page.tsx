@@ -1,58 +1,58 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight, Calendar, Video } from "lucide-react";
-import ResponsablePage from "@/components/ResponsablePage";
-import { SectionCard } from "@/components/ui/ResponsableUI";
+import EvaluatorPage from "@/components/EvaluatorPage";
+
+const sections = [
+  {
+    href: "/candidate/interview/questions",
+    title: "Banque de questions",
+    description:
+      "Créer, modifier, activer ou désactiver les questions utilisées pendant les entretiens.",
+  },
+  {
+    href: "/candidate/interview/criteria",
+    title: "Critères d'évaluation",
+    description:
+      "Définir les critères et les scores maximaux utilisés pour évaluer les réponses des candidats.",
+  },
+  {
+    href: "/responsable/evaluations",
+    title: "Évaluations des entretiens",
+    description:
+      "Consulter les entretiens terminés en attente d'évaluation et accéder aux rapports de compétences.",
+  },
+  {
+    href: "/responsable/appointments",
+    title: "Rendez-vous",
+    description:
+      "Gérer les créneaux de disponibilité et les rendez-vous réservés par les candidats.",
+  },
+];
 
 export default function ResponsableInterviewsPage() {
   return (
-    <ResponsablePage
-      title="Résultats des entretiens"
-      subtitle="Planification et suivi des entretiens candidats"
+    <EvaluatorPage
+      title="Entretiens"
+      description="Gérez la banque de questions et les critères d'évaluation des entretiens."
     >
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <SectionCard
-          title="Planification des entretiens"
-          subtitle="Gérez vos créneaux de disponibilité et rendez-vous"
-        >
-          <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-              <Calendar className="h-5 w-5" />
-            </div>
-            <div className="space-y-3">
-              <p className="text-sm text-slate-600">
-                Consultez les créneaux disponibles, ajoutez de nouvelles plages
-                horaires et suivez les rendez-vous réservés par les candidats.
-              </p>
-              <Link
-                href="/responsable/appointments"
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700"
-              >
-                Gérer les rendez-vous
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        </SectionCard>
-
-        <SectionCard
-          title="Évaluation et résultats (SA-78 / SA-79 / SA-80)"
-          subtitle="Module d'évaluation des entretiens"
-        >
-          <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-              <Video className="h-5 w-5" />
-            </div>
-            <p className="text-sm text-slate-600">
-              Les endpoints backend d&apos;évaluation des entretiens (banque de
-              questions, sessions interactives et rapports d&apos;entretien) ne
-              sont pas encore déployés dans ce sprint. Dès leur activation, vous
-              pourrez enregistrer ici les observations et décisions officielles.
+      <div className="grid gap-4 md:grid-cols-2">
+        {sections.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            <h2 className="text-lg font-semibold text-slate-950">
+              {section.title}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {section.description}
             </p>
-          </div>
-        </SectionCard>
+            <span className="mt-4 inline-block text-sm font-semibold text-indigo-600">
+              Ouvrir
+            </span>
+          </Link>
+        ))}
       </div>
-    </ResponsablePage>
+    </EvaluatorPage>
   );
 }
