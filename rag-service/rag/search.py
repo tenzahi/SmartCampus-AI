@@ -54,7 +54,7 @@ class SearchResult:
 
 def get_connection() -> psycopg.Connection:
     """Ouvre une connexion PostgreSQL qui sait lire/écrire le type vector."""
-    conn = psycopg.connect(config.DATABASE_URL, connect_timeout=5)
+    conn = psycopg.connect(config.DATABASE_URL, connect_timeout=15)
     register_vector(conn)
     return conn
 
