@@ -43,7 +43,10 @@ EXPECTED_BASE_TABLES = {
     "conversation_profiles",
     "messages",
 }
-EXPECTED_TABLES = EXPECTED_BASE_TABLES | {"admin_audit_events"}
+EXPECTED_DOCUMENT_TABLES = {"documents", "document_chunks"}
+EXPECTED_TABLES = (
+    EXPECTED_BASE_TABLES | {"admin_audit_events"} | EXPECTED_DOCUMENT_TABLES
+)
 
 
 def _run_python(code: str, **overrides: str) -> subprocess.CompletedProcess:
@@ -194,6 +197,8 @@ def test_alembic_charge_le_metadata_complet():
         "Conversation",
         "ConversationProfile",
         "Message",
+        "Document",
+        "DocumentChunk",
     }
     assert models.User.__tablename__ == "users"
     assert models.GuestSession.__tablename__ == "guest_sessions"
