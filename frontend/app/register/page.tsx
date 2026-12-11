@@ -37,8 +37,12 @@ export default function RegisterPage() {
       // Succès : On redirige vers le login avec un message
       router.push("/login?registered=true");
       
-    } catch (err: any) {
-      setError(err.message || "Une erreur est survenue lors de l'inscription.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Une erreur est survenue lors de l'inscription."
+      );
     } finally {
       setIsRegistering(false);
     }
@@ -61,7 +65,7 @@ export default function RegisterPage() {
             Rejoignez <span className="text-sky-400">SmartCampus AI</span>.
           </h1>
           <p className="text-lg text-slate-200 font-light">
-            Créez votre compte pour sauvegarder votre parcours d'orientation et suivre vos démarches en toute sécurité.
+            Créez votre compte pour sauvegarder votre parcours d&apos;orientation et suivre vos démarches en toute sécurité.
           </p>
         </div>
       </div>

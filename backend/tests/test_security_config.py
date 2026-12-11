@@ -35,6 +35,18 @@ AUDIT_MIGRATION_FILE = (
     / "versions"
     / "c9e6f4a12d30_create_admin_audit_events.py"
 )
+PREINSCRIPTION_MIGRATION_FILE = (
+    BACKEND_DIR
+    / "alembic"
+    / "versions"
+    / "e5b8c3198a42_create_preinscriptions.py"
+)
+APPOINTMENT_MIGRATION_FILE = (
+    BACKEND_DIR
+    / "alembic"
+    / "versions"
+    / "f6c9d4209b53_create_appointments.py"
+)
 
 EXPECTED_BASE_TABLES = {
     "users",
@@ -45,7 +57,19 @@ EXPECTED_BASE_TABLES = {
 }
 EXPECTED_DOCUMENT_TABLES = {"documents", "document_chunks"}
 EXPECTED_TABLES = (
-    EXPECTED_BASE_TABLES | {"admin_audit_events"} | EXPECTED_DOCUMENT_TABLES
+    EXPECTED_BASE_TABLES
+    | {
+        "admin_audit_events",
+        "equivalence_requests",
+        "equivalence_documents",
+        "extracted_courses",
+        "equivalence_reports",
+        "equivalence_decisions",
+        "preinscriptions",
+        "appointment_slots",
+        "appointments",
+    }
+    | EXPECTED_DOCUMENT_TABLES
 )
 
 
@@ -180,9 +204,32 @@ def test_les_tables_du_metadata_correspondent_a_la_migration():
             audit_migration_sql,
         )
     )
+    preinscription_migration_sql = PREINSCRIPTION_MIGRATION_FILE.read_text(
+        encoding="utf-8"
+    )
+    preinscription_migration_tables = set(
+        re.findall(
+            r"op\.create_table\(\s*['\"]([^'\"]+)",
+            preinscription_migration_sql,
+        )
+    )
+    appointment_migration_sql = APPOINTMENT_MIGRATION_FILE.read_text(
+        encoding="utf-8"
+    )
+    appointment_migration_tables = set(
+        re.findall(
+            r"op\.create_table\(\s*['\"]([^'\"]+)",
+            appointment_migration_sql,
+        )
+    )
 
     assert base_migration_tables == EXPECTED_BASE_TABLES
     assert audit_migration_tables == {"admin_audit_events"}
+    assert preinscription_migration_tables == {"preinscriptions"}
+    assert appointment_migration_tables == {
+        "appointment_slots",
+        "appointments",
+    }
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 
@@ -192,6 +239,14 @@ def test_alembic_charge_le_metadata_complet():
 
     assert set(models.__all__) == {
         "AdminAuditEvent",
+        "Appointment",
+        "AppointmentSlot",
+        "EquivalenceRequest",
+        "EquivalenceDocument",
+        "EquivalenceReport",
+        "EquivalenceDecision",
+        "ExtractedCourse",
+        "Preinscription",
         "User",
         "GuestSession",
         "Conversation",
@@ -208,6 +263,14 @@ def test_alembic_charge_le_metadata_complet():
     )
     assert models.Message.__tablename__ == "messages"
     assert models.AdminAuditEvent.__tablename__ == "admin_audit_events"
+    assert models.Appointment.__tablename__ == "appointments"
+    assert models.AppointmentSlot.__tablename__ == "appointment_slots"
+    assert models.EquivalenceRequest.__tablename__ == "equivalence_requests"
+    assert models.EquivalenceDocument.__tablename__ == "equivalence_documents"
+    assert models.ExtractedCourse.__tablename__ == "extracted_courses"
+    assert models.EquivalenceReport.__tablename__ == "equivalence_reports"
+    assert models.EquivalenceDecision.__tablename__ == "equivalence_decisions"
+    assert models.Preinscription.__tablename__ == "preinscriptions"
 
 
 # ---------------------------------------------------------------------------

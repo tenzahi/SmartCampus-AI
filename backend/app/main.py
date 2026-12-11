@@ -14,6 +14,10 @@ from app.api.routes.chat_sessions import router as chat_sessions_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
 from app.api.routes.documents import router as documents_router
+from app.api.routes.equivalences import router as equivalences_router
+from app.api.routes.preinscriptions import router as preinscriptions_router
+from app.api.routes.appointments import router as appointments_router
+from app.api.routes.companion import router as companion_router
 
 import asyncio
 import logging
@@ -374,3 +378,7 @@ app.include_router(chat_sessions_router)
 app.include_router(chat_router)
 app.include_router(conversations_router)
 app.include_router(documents_router)
+app.include_router(equivalences_router)
+app.include_router(preinscriptions_router)
+app.include_router(appointments_router)
+app.include_router(companion_router)

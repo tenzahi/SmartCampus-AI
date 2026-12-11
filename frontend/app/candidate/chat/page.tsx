@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import CandidatePage from "@/components/CandidatePage";
+import CompanionPreinscriptionPanel from "@/components/CompanionPreinscriptionPanel";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -36,6 +37,7 @@ export default function CandidateChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"orientation" | "companion">("orientation");
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -228,6 +230,39 @@ export default function CandidateChatPage() {
       description="Votre espace intelligent pour vous accompagner dans votre parcours académique."
     >
       <div className="mx-auto w-full max-w-6xl space-y-5 pb-6">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mode d'assistant">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "orientation"}
+            onClick={() => setMode("orientation")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+              mode === "orientation"
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Assistant d&apos;orientation
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "companion"}
+            onClick={() => setMode("companion")}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+              mode === "companion"
+                ? "bg-blue-600 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            Accompagnement préinscription (SA-76)
+          </button>
+        </div>
+
+        {mode === "companion" ? (
+          <CompanionPreinscriptionPanel token={token} />
+        ) : (
+          <>
 
         {/* Bannière pastel - Assistant */}
         <section className="relative overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-r from-[#EAF7FF] via-[#EEF2FF] to-[#F3F0FF] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
@@ -579,6 +614,8 @@ export default function CandidateChatPage() {
               </div>
             )}
           </section>
+        )}
+          </>
         )}
 
         <p className="text-center text-xs text-slate-400">

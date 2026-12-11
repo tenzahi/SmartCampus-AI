@@ -11,6 +11,7 @@ from typing import Any, Optional
 
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.core.database import engine
 from app.core.exceptions import SmartCampusException
@@ -73,6 +74,7 @@ class CatalogueRepository:
         q: Optional[str] = None,
         skip: int = 0,
         limit: int = 100,
+        db: Session | None = None,
     ) -> list[dict]:
         """Lister les lignes avec filtres exacts et recherche textuelle."""
         if skip < 0:
@@ -101,13 +103,21 @@ class CatalogueRepository:
                 where_parts.append(f"({' OR '.join(search_parts)})")
 
         where_clause = " AND ".join(where_parts) if where_parts else "1=1"
+        pagination = (
+            "LIMIT :limit OFFSET :skip"
+            if db is not None and db.get_bind().dialect.name == "sqlite"
+            else "OFFSET :skip ROWS FETCH NEXT :limit ROWS ONLY"
+        )
         query = (
             f"SELECT {cls._select_columns()} FROM {cls.table} "
             f"WHERE {where_clause} "
-            "ORDER BY id OFFSET :skip ROWS FETCH NEXT :limit ROWS ONLY"
+            f"ORDER BY id {pagination}"
         )
 
         try:
+            if db is not None:
+                rows = db.execute(text(query), params).mappings().all()
+                return [dict(row) for row in rows]
             with engine.connect() as conn:
                 rows = conn.execute(text(query), params).mappings().all()
                 return [dict(row) for row in rows]
@@ -119,12 +129,23 @@ class CatalogueRepository:
             )
 
     @classmethod
-    def get_row(cls, entity_id: int) -> Optional[dict]:
+    def get_row(
+        cls,
+        entity_id: int,
+        db: Session | None = None,
+    ) -> Optional[dict]:
         query = (
             f"SELECT {cls._select_columns()} FROM {cls.table} "
             "WHERE id = :id"
         )
         try:
+            if db is not None:
+                row = (
+                    db.execute(text(query), {"id": entity_id})
+                    .mappings()
+                    .first()
+                )
+                return dict(row) if row is not None else None
             with engine.connect() as conn:
                 row = (
                     conn.execute(text(query), {"id": entity_id})
@@ -298,16 +319,31 @@ class BaseCatalogueService:
         q: Optional[str],
         skip: int,
         limit: int,
+        db: Session | None = None,
     ) -> list[dict]:
-        return cls.repository.list_rows(filters, q=q, skip=skip, limit=limit)
+        return cls.repository.list_rows(
+            filters,
+            q=q,
+            skip=skip,
+            limit=limit,
+            db=db,
+        )
 
     @classmethod
-    def get(cls, entity_id: int) -> Optional[dict]:
-        return cls.repository.get_row(entity_id)
+    def get(
+        cls,
+        entity_id: int,
+        db: Session | None = None,
+    ) -> Optional[dict]:
+        return cls.repository.get_row(entity_id, db=db)
 
     @classmethod
-    def get_or_404(cls, entity_id: int) -> dict:
-        row = cls.get(entity_id)
+    def get_or_404(
+        cls,
+        entity_id: int,
+        db: Session | None = None,
+    ) -> dict:
+        row = cls.get(entity_id, db=db)
         if row is None:
             raise SmartCampusException(
                 message=f"{cls.entity_label} ID {entity_id} introuvable.",

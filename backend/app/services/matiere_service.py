@@ -1,5 +1,7 @@
 from typing import Optional
 
+from sqlalchemy.orm import Session
+
 from app.core.exceptions import SmartCampusException
 from app.services.catalogue_service import BaseCatalogueService, CatalogueRepository
 from app.services.programme_pedagogique_service import (
@@ -41,6 +43,7 @@ class MatiereService(BaseCatalogueService):
         actif: Optional[bool] = None,
         skip: int = 0,
         limit: int = 100,
+        db: Session | None = None,
     ) -> list[dict]:
         return MatiereService.list(
             {
@@ -51,6 +54,7 @@ class MatiereService(BaseCatalogueService):
             q=q,
             skip=skip,
             limit=limit,
+            db=db,
         )
 
     @staticmethod

@@ -29,7 +29,9 @@ function getApiErrorMessage(data: unknown, fallback: string): string {
 
 export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type")) {
+  const isFormData =
+    typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (init.body && !isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -131,7 +133,303 @@ export async function logoutCurrentUser(token: string) {
   return apiFetch<{ message: string; invalidated: boolean }>("/api/auth/logout", { method: "POST" }, token);
 }
 
-export type AdminRole = "candidate" | "responsable_nau" | "admin";
+export type AdminRole =
+  | "candidate"
+  | "responsable_nau"
+  | "admin";
+
+export type Formation = {
+  id: number;
+  nom: string;
+  etablissement: string;
+  niveau: string;
+  description: string | null;
+};
+
+export type Specialite = {
+  id: number;
+  programme_id: number;
+  nom: string;
+  code: string;
+  description: string | null;
+  actif: boolean;
+};
+
+export type SpecialitePayload = {
+  programme_id: number;
+  nom: string;
+  code: string;
+  description?: string | null;
+  actif?: boolean;
+};
+
+export type FormationPayload = {
+  nom: string;
+  etablissement: string;
+  niveau: string;
+  description?: string | null;
+};
+
+export type Programme = {
+  id: number;
+  etablissement: string;
+  nom: string;
+  niveau: string;
+};
+
+export type Tarif = {
+  id: number;
+  programme_id: number | null;
+  programme_pedagogique_id: number | null;
+  montant: number;
+  devise: string;
+  type_frais: string;
+  description: string | null;
+  annee_academique: string | null;
+  modalite_paiement: string | null;
+  statut_publication: string;
+  date_debut_validite: string | null;
+  date_fin_validite: string | null;
+};
+
+export type ConditionAdmission = {
+  id: number;
+  programme_id: number | null;
+  programme_pedagogique_id: number | null;
+  type_condition: string;
+  description: string;
+  valeur: string | null;
+  obligatoire: boolean;
+  actif: boolean;
+  statut_publication: string;
+  date_debut_validite: string | null;
+  date_fin_validite: string | null;
+};
+
+export type ConditionAdmissionPayload = {
+  statut_publication?: string;
+  date_debut_validite?: string | null;
+  date_fin_validite?: string | null;
+  programme_id?: number | null;
+  programme_pedagogique_id?: number | null;
+  type_condition: string;
+  description: string;
+  valeur?: string | null;
+  obligatoire?: boolean;
+  actif?: boolean;
+};
+
+export type PreinscriptionStatus =
+  | "draft"
+  | "submitted"
+  | "under_review"
+  | "accepted"
+  | "rejected";
+
+export type Preinscription = {
+  id: number;
+  user_id: number;
+  programme_id: number;
+  specialite_id: number | null;
+  academic_year: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  nationality: string | null;
+  education_level: string | null;
+  origin_institution: string | null;
+  motivation: string | null;
+  status: PreinscriptionStatus;
+  decision_comment: string | null;
+  reviewed_by_user_id: number | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PreinscriptionReviewDetail = Preinscription & {
+  formation: {
+    id: number;
+    nom: string;
+    etablissement: string | null;
+    niveau: string | null;
+  } | null;
+  specialite: {
+    id: number;
+    programme_id: number;
+    nom: string;
+    code: string;
+  } | null;
+  documents_available: boolean;
+  documents_unavailable_reason: string;
+};
+
+export type PreinscriptionPayload = {
+  programme_id: number;
+  specialite_id?: number | null;
+  academic_year: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  nationality?: string | null;
+  education_level?: string | null;
+  origin_institution?: string | null;
+  motivation?: string | null;
+};
+
+export async function listFormations(token: string) {
+  return apiFetch<Formation[]>(
+    "/api/formations?skip=0&limit=500",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function listSpecialites(programmeId: number | null | undefined, token: string) {
+  const query = new URLSearchParams({ actif: "true", limit: "500" });
+  if (programmeId !== null && programmeId !== undefined) {
+    query.set("programme_id", String(programmeId));
+  }
+  return apiFetch<Specialite[]>(
+    `/api/specialites?${query.toString()}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function createSpecialite(payload: SpecialitePayload, token: string) {
+  return apiFetch<Specialite>("/api/specialites", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export async function updateSpecialite(specialiteId: number, payload: Partial<SpecialitePayload>, token: string) {
+  return apiFetch<Specialite>(`/api/specialites/${specialiteId}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export async function deleteSpecialite(specialiteId: number, token: string) {
+  return apiFetch<{ message?: string }>(`/api/specialites/${specialiteId}`, { method: "DELETE" }, token);
+}
+
+export async function createFormation(payload: FormationPayload, token: string) {
+  return apiFetch<Formation>("/api/formations", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export async function updateFormation(formationId: number, payload: Partial<FormationPayload>, token: string) {
+  return apiFetch<Formation>(`/api/formations/${formationId}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export async function deleteFormation(formationId: number, token: string) {
+  return apiFetch<{ message?: string }>(`/api/formations/${formationId}`, { method: "DELETE" }, token);
+}
+
+export async function listProgrammes(token: string) {
+  return apiFetch<Programme[]>("/programmes", { method: "GET" }, token);
+}
+
+export async function listTarifs(token: string) {
+  return apiFetch<Tarif[]>("/tarifs", { method: "GET" }, token);
+}
+
+export async function listConditionsAdmission(token: string) {
+  return apiFetch<ConditionAdmission[]>("/api/conditions-admission?actif=true&limit=500", { method: "GET" }, token);
+}
+
+export async function createConditionAdmission(payload: ConditionAdmissionPayload, token: string) {
+  return apiFetch<ConditionAdmission>("/api/conditions-admission", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export async function updateConditionAdmission(conditionId: number, payload: Partial<ConditionAdmissionPayload>, token: string) {
+  return apiFetch<ConditionAdmission>(`/api/conditions-admission/${conditionId}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export async function deleteConditionAdmission(conditionId: number, token: string) {
+  return apiFetch<{ message?: string }>(`/api/conditions-admission/${conditionId}`, { method: "DELETE" }, token);
+}
+
+export async function listMyPreinscriptions(token: string) {
+  return apiFetch<Preinscription[]>(
+    "/api/preinscriptions",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function createPreinscription(
+  payload: PreinscriptionPayload,
+  token: string,
+) {
+  return apiFetch<Preinscription>(
+    "/api/preinscriptions",
+    { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function updatePreinscription(
+  preinscriptionId: number,
+  payload: Partial<PreinscriptionPayload>,
+  token: string,
+) {
+  return apiFetch<Preinscription>(
+    `/api/preinscriptions/${encodeURIComponent(String(preinscriptionId))}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function submitPreinscription(
+  preinscriptionId: number,
+  token: string,
+) {
+  return apiFetch<Preinscription>(
+    `/api/preinscriptions/${encodeURIComponent(String(preinscriptionId))}/submit`,
+    { method: "POST" },
+    token,
+  );
+}
+
+export type PreinscriptionDecision = "accepted" | "rejected";
+
+export async function listPreinscriptionsForReview(
+  token: string,
+  status: PreinscriptionStatus | "" = "submitted",
+) {
+  const query = status ? `?status_filter=${encodeURIComponent(status)}` : "";
+  return apiFetch<Preinscription[]>(
+    `/api/preinscriptions/review${query}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getPreinscriptionForReview(
+  preinscriptionId: number,
+  token: string,
+) {
+  return apiFetch<PreinscriptionReviewDetail>(
+    `/api/preinscriptions/review/${encodeURIComponent(String(preinscriptionId))}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function decidePreinscription(
+  preinscriptionId: number,
+  decision: PreinscriptionDecision,
+  comment: string | null,
+  token: string,
+) {
+  return apiFetch<Preinscription>(
+    `/api/preinscriptions/review/${preinscriptionId}/decision`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ decision, comment }),
+    },
+    token,
+  );
+}
 
 export type AdminUser = {
   id: number;
@@ -175,7 +473,7 @@ export type AdminUserCreate = {
   email: string;
   password: string;
   full_name: string | null;
-  role: "responsable_nau" | "admin";
+  role: Exclude<AdminRole, "candidate">;
 };
 
 export async function listAdminUsers(token: string) {
@@ -254,5 +552,642 @@ export async function claimSession(sessionId: string, guestToken: string, jwtTok
       body: JSON.stringify({ guest_token: guestToken, consent: true }),
     },
     jwtToken,
+  );
+}
+
+// --- AGENT ACCOMPAGNATEUR (SA-76) ---
+export type CompanionState =
+  | "collecting"
+  | "awaiting_confirmation"
+  | "submitted"
+  | "appointment_selecting"
+  | "appointment_awaiting_confirmation"
+  | "appointment_booked"
+  | "appointment_unavailable"
+  | "appointment_cancelled";
+
+export type AppointmentSlot = {
+  id: number;
+  responsable_user_id: number;
+  starts_at: string;
+  ends_at: string;
+  location: string | null;
+  is_available: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AppointmentItem = {
+  id: number;
+  slot_id: number;
+  candidate_user_id: number;
+  status: "pending" | "confirmed" | "cancelled";
+  notes: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type CandidateAppointment = AppointmentItem & {
+  starts_at: string;
+  ends_at: string;
+  location: string | null;
+};
+
+export type ResponsableAppointment = AppointmentItem & {
+  starts_at: string;
+  ends_at: string;
+  location: string | null;
+  candidate_name: string;
+  candidate_email: string;
+};
+
+export type CompanionChatRequest = {
+  conversation_id?: string | null;
+  message?: string | null;
+  programme_id?: number | null;
+  academic_year?: string | null;
+  updates?: Record<string, unknown> | null;
+  confirm?: boolean;
+  confirmation_token?: string | null;
+  list_slots?: boolean;
+  selected_slot_id?: number | null;
+  appointment_notes?: string | null;
+  cancel_appointment?: boolean;
+};
+
+export type ProgrammeCandidate = {
+  id: number;
+  nom: string;
+  etablissement: string;
+  niveau: string;
+};
+
+export type CompanionChatResponse = {
+  conversation_id: string;
+  state: CompanionState;
+  reply: string;
+  collected_data: Record<string, unknown>;
+  missing_fields: string[];
+  summary: Record<string, unknown> | null;
+  confirmation_token: string | null;
+  preinscription_id: number | null;
+  available_slots?: AppointmentSlot[];
+  selected_slot?: AppointmentSlot | null;
+  appointment_id?: number | null;
+  appointment?: AppointmentItem | null;
+  programme_name?: string | null;
+  programme_candidates?: ProgrammeCandidate[];
+};
+
+export type CompanionResumeResponse = {
+  conversation_id: string;
+  state: CompanionState;
+  messages: CandidateConversationDetail["messages"];
+  collected_data: Record<string, unknown>;
+  missing_fields: string[];
+  summary: Record<string, unknown> | null;
+  confirmation_token: string | null;
+  preinscription_id: number | null;
+  available_slots?: AppointmentSlot[];
+  selected_slot?: AppointmentSlot | null;
+  appointment_id?: number | null;
+  appointment?: AppointmentItem | null;
+  programme_name?: string | null;
+  programme_candidates?: ProgrammeCandidate[];
+};
+
+export async function getLatestCompanionConversation(
+  jwtToken: string | null | undefined,
+): Promise<CompanionResumeResponse | null> {
+  return apiFetch<CompanionResumeResponse | null>(
+    "/api/companion/conversations/latest",
+    { method: "GET" },
+    jwtToken,
+  );
+}
+
+export async function sendCompanionMessage(
+  payload: CompanionChatRequest,
+  jwtToken: string | null | undefined,
+): Promise<CompanionChatResponse> {
+  return apiFetch<CompanionChatResponse>(
+    "/api/companion/chat",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    jwtToken,
+  );
+}
+
+// --- RENDEZ-VOUS RESPONSABLE NAU (SA-75) ---
+export async function getResponsableAppointmentSlots(
+  jwtToken: string | null | undefined,
+): Promise<AppointmentSlot[]> {
+  return apiFetch<AppointmentSlot[]>(
+    "/api/appointments/review",
+    { method: "GET" },
+    jwtToken,
+  );
+}
+
+export async function getResponsableAppointments(
+  jwtToken: string | null | undefined,
+  filters?: {
+    status?: AppointmentItem["status"];
+    date_from?: string;
+    date_to?: string;
+  },
+): Promise<ResponsableAppointment[]> {
+  const params = new URLSearchParams();
+  if (filters?.status) params.set("status", filters.status);
+  if (filters?.date_from) params.set("date_from", filters.date_from);
+  if (filters?.date_to) params.set("date_to", filters.date_to);
+  const query = params.toString();
+  return apiFetch<ResponsableAppointment[]>(
+    `/api/appointments/review/appointments${query ? `?${query}` : ""}`,
+    { method: "GET" },
+    jwtToken,
+  );
+}
+
+export async function updateResponsableAppointmentSlot(
+  slotId: number,
+  payload: {
+    starts_at?: string;
+    ends_at?: string;
+    location?: string | null;
+    is_available?: boolean;
+  },
+  jwtToken: string | null | undefined,
+): Promise<AppointmentSlot> {
+  return apiFetch<AppointmentSlot>(
+    `/api/appointments/review/slots/${slotId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    jwtToken,
+  );
+}
+
+export async function createAppointmentSlot(
+  payload: { starts_at: string; ends_at: string; location?: string | null },
+  jwtToken: string | null | undefined,
+): Promise<AppointmentSlot> {
+  return apiFetch<AppointmentSlot>(
+    "/api/appointments/slots",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    jwtToken,
+  );
+}
+
+export async function confirmResponsableAppointment(
+  appointmentId: number,
+  jwtToken: string | null | undefined,
+): Promise<AppointmentItem> {
+  return apiFetch<AppointmentItem>(
+    `/api/appointments/review/${appointmentId}/confirm`,
+    { method: "PUT" },
+    jwtToken,
+  );
+}
+
+export async function cancelResponsableAppointment(
+  appointmentId: number,
+  jwtToken: string | null | undefined,
+): Promise<AppointmentItem> {
+  return apiFetch<AppointmentItem>(
+    `/api/appointments/review/${appointmentId}/cancel`,
+    { method: "PUT" },
+    jwtToken,
+  );
+}
+
+export async function listCandidateAppointments(
+  jwtToken: string | null | undefined,
+): Promise<CandidateAppointment[]> {
+  return apiFetch<CandidateAppointment[]>(
+    "/api/appointments",
+    { method: "GET" },
+    jwtToken,
+  );
+}
+
+export async function listAvailableAppointmentSlots(
+  jwtToken: string | null | undefined,
+): Promise<AppointmentSlot[]> {
+  return apiFetch<AppointmentSlot[]>(
+    "/api/appointments/slots/available",
+    { method: "GET" },
+    jwtToken,
+  );
+}
+
+export async function bookCandidateAppointment(
+  payload: { slot_id: number; notes?: string | null },
+  jwtToken: string | null | undefined,
+): Promise<AppointmentItem> {
+  return apiFetch<AppointmentItem>(
+    "/api/appointments",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    jwtToken,
+  );
+}
+
+export async function cancelCandidateAppointment(
+  appointmentId: number,
+  jwtToken: string | null | undefined,
+): Promise<AppointmentItem> {
+  return apiFetch<AppointmentItem>(
+    `/api/appointments/${encodeURIComponent(String(appointmentId))}/cancel`,
+    { method: "POST" },
+    jwtToken,
+  );
+}
+
+// --- ÉQUIVALENCES ACADÉMIQUES (SA-70/71/72) ---
+export type EquivalenceRequestStatus =
+  | "draft"
+  | "processing"
+  | "review_required"
+  | "submitted"
+  | "cancelled"
+  | "completed";
+
+export type EquivalenceRequestCreate = {
+  origin_institution: string;
+  origin_country: string;
+  origin_degree: string;
+  origin_level: string;
+  graduation_year: number | null;
+};
+
+export type EquivalenceRequest = EquivalenceRequestCreate & {
+  id: number;
+  status: EquivalenceRequestStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EquivalenceDocument = {
+  id: number;
+  request_id: number;
+  document_type: "transcript" | "course_description";
+  original_filename: string;
+  size_bytes: number;
+  mime_type: string;
+  sha256: string;
+  status: "uploaded" | "processing" | "extracted" | "failed" | "rejected";
+  created_at: string;
+  updated_at: string;
+};
+
+export type ExtractedCourse = {
+  id: number;
+  document_id: number;
+  course_name: string | null;
+  course_code: string | null;
+  credits: number | null;
+  hours: number | null;
+  grade: number | null;
+  description: string | null;
+  competencies: string[];
+  correction_status: "pending" | "corrected" | "confirmed";
+  created_at: string;
+  updated_at: string;
+};
+
+export type ExtractedCourseUpdate = Partial<
+  Pick<
+    ExtractedCourse,
+    | "course_name"
+    | "course_code"
+    | "credits"
+    | "hours"
+    | "grade"
+    | "description"
+    | "competencies"
+  >
+>;
+
+export type ProgrammePedagogique = {
+  id: number;
+  programme_id: number;
+  specialite_id: number | null;
+  nom: string;
+  annee_academique: string;
+  niveau_etude: string;
+  description: string | null;
+  actif: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export type EquivalenceComparison = {
+  request_id: number;
+  programme_pedagogique_id: number;
+  programme_name: string;
+  academic_year: string | null;
+  status:
+    | "compared"
+    | "no_candidate_courses"
+    | "insufficient_candidate_data"
+    | "insufficient_catalogue";
+  overall_score: number | null;
+  candidate_course_count: number;
+  official_course_count: number;
+  matched_count: number;
+  partial_count: number;
+  missing_count: number;
+  comparisons: {
+    official_course_id: number;
+    official_course_code: string | null;
+    official_course_name: string;
+    official_credits: number | null;
+    official_hours: number | null;
+    candidate_course_id: number | null;
+    candidate_course_code: string | null;
+    candidate_course_name: string | null;
+    candidate_credits: number | null;
+    candidate_hours: number | null;
+    closest_candidate_course_id: number | null;
+    status: "matched" | "partial" | "missing" | "insufficient_data";
+    score: number | null;
+    closest_candidate_score: number | null;
+    closest_candidate_content_score: number | null;
+    criteria: {
+      criterion: "content" | "competencies" | "credits" | "hours";
+      score: number | null;
+      base_weight: number;
+      effective_weight: number;
+      explanation: string;
+    }[];
+    explanation: string;
+  }[];
+  unmatched_candidate_courses: {
+    candidate_course_id: number;
+    course_code: string | null;
+    course_name: string | null;
+    credits: number | null;
+    hours: number | null;
+    correction_status: string | null;
+  }[];
+  incomplete_candidate_courses: {
+    candidate_course_id: number;
+    course_code: string | null;
+    course_name: string | null;
+    credits: number | null;
+    hours: number | null;
+    correction_status: string | null;
+  }[];
+  criterion_weights: Record<
+    "content" | "competencies" | "credits" | "hours",
+    number
+  >;
+  methodology: string;
+  warnings: string[];
+  decision_notice: string;
+};
+
+export type EquivalenceReportSummary = {
+  id: number;
+  request_id: number;
+  programme_pedagogique_id: number;
+  programme_name: string;
+  academic_year: string | null;
+  comparison_status: EquivalenceComparison["status"];
+  overall_score: number | null;
+  status: "à examiner" | "validé" | "refusé";
+  generated_at: string;
+  decision_by_user_id: number | null;
+  decision_at: string | null;
+  decision_comment: string | null;
+};
+
+export type EquivalenceReport = EquivalenceReportSummary & {
+  comparison: EquivalenceComparison;
+  decision_history: {
+    id: number;
+    reviewer_user_id: number | null;
+    reviewer_name: string;
+    previous_status: EquivalenceReportSummary["status"];
+    decision: "validé" | "refusé";
+    comment: string | null;
+    created_at: string;
+  }[];
+};
+
+export type EquivalenceReviewRequestSummary = EquivalenceRequest & {
+  candidate_user_id: number;
+  candidate_name: string;
+  candidate_email: string;
+  report_count: number;
+};
+
+export type EquivalenceReviewRequest = EquivalenceReviewRequestSummary & {
+  documents: EquivalenceDocument[];
+  courses: ExtractedCourse[];
+  reports: EquivalenceReportSummary[];
+};
+
+export async function listEquivalenceRequests(token: string) {
+  return apiFetch<EquivalenceRequest[]>(
+    "/api/equivalences",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function createEquivalenceRequest(
+  payload: EquivalenceRequestCreate,
+  token: string,
+) {
+  return apiFetch<EquivalenceRequest>(
+    "/api/equivalences",
+    { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function getEquivalenceRequest(
+  requestId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceRequest>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function uploadEquivalenceDocument(
+  requestId: number,
+  documentType: EquivalenceDocument["document_type"],
+  file: File,
+  token: string,
+) {
+  const body = new FormData();
+  body.append("document_type", documentType);
+  body.append("file", file);
+  return apiFetch<EquivalenceDocument>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/documents`,
+    { method: "POST", body },
+    token,
+  );
+}
+
+export async function listExtractedCourses(
+  requestId: number,
+  token: string,
+) {
+  return apiFetch<ExtractedCourse[]>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/courses`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function updateExtractedCourse(
+  requestId: number,
+  courseId: number,
+  payload: ExtractedCourseUpdate,
+  token: string,
+) {
+  return apiFetch<ExtractedCourse>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/courses/${encodeURIComponent(String(courseId))}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function listProgrammesPedagogiques(
+  token: string,
+) {
+  const search = new URLSearchParams({
+    actif: "true",
+    skip: "0",
+    limit: "500",
+  });
+  return apiFetch<ProgrammePedagogique[]>(
+    `/api/programmes-pedagogiques?${search.toString()}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function compareEquivalenceRequest(
+  requestId: number,
+  programmePedagogiqueId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceComparison>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/compare`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        programme_pedagogique_id: programmePedagogiqueId,
+      }),
+    },
+    token,
+  );
+}
+
+export async function createEquivalenceReport(
+  requestId: number,
+  programmePedagogiqueId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceReport>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/reports`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        programme_pedagogique_id: programmePedagogiqueId,
+      }),
+    },
+    token,
+  );
+}
+
+export async function listEquivalenceReports(
+  requestId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceReportSummary[]>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/reports`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getEquivalenceReport(
+  requestId: number,
+  reportId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceReport>(
+    `/api/equivalences/${encodeURIComponent(String(requestId))}/reports/${encodeURIComponent(String(reportId))}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function listEquivalenceRequestsForReview(
+  token: string,
+  filters: { status?: string; candidateSearch?: string } = {},
+) {
+  const search = new URLSearchParams();
+  if (filters.status) search.set("status", filters.status);
+  if (filters.candidateSearch?.trim()) {
+    search.set("candidate_search", filters.candidateSearch.trim());
+  }
+  const query = search.toString();
+  return apiFetch<EquivalenceReviewRequestSummary[]>(
+    `/api/equivalences/review/requests${query ? `?${query}` : ""}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getEquivalenceRequestForReview(
+  requestId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceReviewRequest>(
+    `/api/equivalences/review/requests/${encodeURIComponent(String(requestId))}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getEquivalenceReportForReview(
+  reportId: number,
+  token: string,
+) {
+  return apiFetch<EquivalenceReport>(
+    `/api/equivalences/review/reports/${encodeURIComponent(String(reportId))}`,
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function decideEquivalenceReport(
+  reportId: number,
+  decision: "validé" | "refusé",
+  comment: string | null,
+  token: string,
+) {
+  return apiFetch<EquivalenceReport>(
+    `/api/equivalences/review/reports/${encodeURIComponent(String(reportId))}/decision`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ decision, comment }),
+    },
+    token,
   );
 }

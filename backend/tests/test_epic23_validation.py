@@ -217,7 +217,7 @@ def test_merge_refuse_un_role_non_candidat(epic23_app, fake_redis, sqlite_sessio
 
 @pytest.mark.parametrize(
     ("role", "expected_status"),
-    [("candidate", 403), ("responsable_nau", 201), ("admin", 201)],
+    [("candidate", 403), ("responsable_nau", 201), ("admin", 403)],
 )
 def test_roles_officiels_et_droits_catalogue(
     epic23_app,
@@ -286,6 +286,7 @@ def test_administrateur_gere_les_roles_et_le_candidat_ne_peut_pas_s_autopromouvo
 
     set_user_role(sqlite_sessions, candidate["user_id"], "admin")
     admin_token = login_candidate(client)
+    other_candidate = register_candidate(client, "other-candidate@example.com")
     listing = client.get(
         "/api/admin/users",
         headers=jwt_headers(admin_token["access_token"]),
@@ -293,7 +294,7 @@ def test_administrateur_gere_les_roles_et_le_candidat_ne_peut_pas_s_autopromouvo
     assert listing.status_code == 200
 
     updated = client.patch(
-        f"/api/admin/users/{candidate['user_id']}/role",
+        f"/api/admin/users/{other_candidate['user_id']}/role",
         headers=jwt_headers(admin_token["access_token"]),
         json={"role": "responsable_nau"},
     )

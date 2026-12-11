@@ -62,12 +62,17 @@ function LoginContent() {
     try {
       const data = await login(email, password);
       const role: string | undefined = data.user?.role ?? data.role;
-      if (role !== "candidate" && role !== "responsable_nau" && role !== "admin") {
+      if (
+        role !== "candidate"
+        && role !== "responsable_nau"
+        && role !== "admin"
+      ) {
         throw new Error("Rôle utilisateur non pris en charge.");
       }
+      const r: string = role;
       const destination =
-        role === "candidate" ? "/candidate/dashboard" :
-        role === "responsable_nau" ? "/responsable/dashboard" :
+        r === "candidate" ? "/candidate/dashboard" :
+        r === "responsable_nau" ? "/responsable/dashboard" :
         "/admin/dashboard";
       const profile = data.user ?? {
         email,
