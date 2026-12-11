@@ -1,1 +1,1 @@
-SmartCampus AI est une plateforme intelligente d'orientation universitaire. Elle aide les étudiants à découvrir les formations disponibles à IIT et ISB. Cette plateforme utilise l'intelligence artificielle, le traitement du langage naturel et la recherche vectorielle.
+ï»¿SmartCampus AI est une plateforme intelligente d'orientation universitaire. Elle aide les Ã©tudiants Ã  dÃ©couvrir les formations disponibles Ã  IIT et ISB. Elle utilise l'intelligence artificielle, le traitement du langage naturel et la recherche vectorielle.
