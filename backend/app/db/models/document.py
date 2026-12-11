@@ -40,17 +40,21 @@ class Document(Base):
         BigInteger, nullable=False
     )
 
-    # Rattachement au catalogue académique
+    # Rattachement au catalogue académique.
+    # Les tables "programmes" et "programmes_pedagogiques" ne sont pas des
+    # modèles ORM (le catalogue est géré en SQL brut) : déclarer ici un
+    # ForeignKey() vers elles fait échouer le flush SQLAlchemy
+    # (NoReferencedTableError -> erreur 500 à l'upload).
+    # Les contraintes existent bien en base (migration 7adce52b9fe3 :
+    # fk_documents_programme_id et fk_documents_programme_pedagogique_id).
     programme_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("programmes.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )
 
     programme_pedagogique_id: Mapped[int | None] = mapped_column(
         Integer,
-        ForeignKey("programmes_pedagogiques.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     )

@@ -30,7 +30,12 @@ class DocumentResponse(BaseModel):
     original_filename: str
     content_type: str
     file_size: int
+    programme_id: int
+    programme_pedagogique_id: int | None = None
+    current_version: int
+    indexed_version: int | None = None
     status: str
+    indexing_error: str | None = None
     uploaded_by: int | None
     created_at: datetime
     updated_at: datetime

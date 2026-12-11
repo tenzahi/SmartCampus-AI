@@ -16,3 +16,6 @@ dist/
 .idea/
 
 SmartCampus-AI-complet/
+
+# Documents envoyés via /api/documents (SA-41)
+backend/uploads/

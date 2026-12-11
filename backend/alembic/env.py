@@ -47,6 +47,18 @@ def include_name(name, type_, parent_names):
     return True
 
 
+def include_object(obj, name, type_, reflected, compare_to):
+    """
+    Ignore les clés étrangères présentes en base vers des tables du
+    catalogue (programmes, programmes_pedagogiques) qui ne sont pas des
+    modèles ORM : sinon l'autogénération proposerait de les supprimer.
+    """
+    if type_ == "foreign_key_constraint" and reflected and compare_to is None:
+        return obj.referred_table.name in target_metadata.tables
+
+    return True
+
+
 def run_migrations_offline() -> None:
     """Générer le SQL sans connexion à la base."""
     url = config.get_main_option("sqlalchemy.url")
@@ -58,6 +70,7 @@ def run_migrations_offline() -> None:
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
         include_name=include_name,
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -78,6 +91,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             include_name=include_name,
+            include_object=include_object,
         )
 
         with context.begin_transaction():

@@ -5,6 +5,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -19,13 +20,21 @@ from app.db.base import Base
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"
     __table_args__ = (
-    UniqueConstraint(
-        "document_id",
-        "document_version",
-        "chunk_index",
-        name="uq_document_chunk_version_index",
-    ),
-)
+        UniqueConstraint(
+            "document_id",
+            "document_version",
+            "chunk_index",
+            name="uq_document_chunk_version_index",
+        ),
+        # Index de recherche vectorielle (migration d4a1c7e9b2f0).
+        Index(
+            "ix_document_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
