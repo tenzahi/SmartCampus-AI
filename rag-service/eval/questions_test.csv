@@ -1,0 +1,42 @@
+﻿id;question;langue;type;etablissement;reponse_attendue;mots_cles;source_attendue
+Q01;Combien coûte la formation en architecture ?;fr;factuelle;IIT;Tarif national 776 DT/9 mois, international 278 €/9 mois;776;Architecture
+Q02;Quels sont les frais de la licence en Mécatronique et Systèmes Intelligents ?;fr;factuelle;IIT;567 DT/9 mois (national), 167 €/9 mois (international);567;Mécatronique
+Q03;Quel est le tarif international de la formation Big Data et Analyse de Données ?;fr;factuelle;IIT;189 €/9 mois;189;Big Data
+Q04;Combien paie un étudiant tunisien pour le Génie Informatique ?;fr;factuelle;IIT;Tarif national 778 DT/9 mois;778;Génie Informatique
+Q05;Quels sont les frais du Génie Civil ?;fr;factuelle;IIT;556 DT/9 mois (national), 234 €/9 mois (international);556;Génie Civil
+Q06;Combien coûte la formation Réseaux et Cybersécurité ?;fr;factuelle;IIT;667 DT/9 mois (national), 189 €/9 mois (international);667;Réseaux et Cybersécurité
+Q07;Combien d'années durent les études d'architecture ?;fr;factuelle;IIT;6 ans (2 ans de premier cycle + 4 ans de deuxième cycle);six|6;Architecture
+Q08;Quel diplôme obtient-on à la fin des études d'architecture ?;fr;factuelle;IIT;Le Diplôme National d'Architecte;Architecte;Architecture
+Q09;Quels documents faut-il déposer pour s'inscrire en architecture ?;fr;factuelle;IIT;CIN ou passeport, copie du bac, relevé de notes du bac, 3 enveloppes, 3 photos, règlement intérieur signé;relevé|photo|enveloppe;Architecture
+Q10;Quelles sont les étapes pour s'inscrire en architecture ?;fr;factuelle;IIT;Préinscription, entretien avec un responsable, dépôt du dossier de candidature;entretien;Architecture
+Q11;Quel bac faut-il pour la licence en Systèmes Électriques Intelligents et Énergies Renouvelables ?;fr;factuelle;IIT;Bac mathématiques, sciences, informatique ou technique;math|scien;Systèmes Électriques
+Q12;Est-ce qu'un bac économie et gestion permet d'accéder à Big Data et Analyse de Données ?;fr;factuelle;IIT;Oui, le bac économie et gestion fait partie des prérequis;économie;Big Data
+Q13;Quel niveau faut-il pour entrer en Génie Mécanique ?;fr;factuelle;IIT;Prépa, licence ou mastère;prépa|licence|mastère;Génie Mécanique
+Q14;Quels métiers peut-on faire après Big Data et Analyse de Données ?;fr;factuelle;IIT;Data Scientist, Data Analyst, AI Engineer, Machine Learning Engineer...;Data Scientist|Data Analyst|Machine Learning;Big Data
+Q15;Quels sont les débouchés de Réseaux et Cybersécurité ?;fr;factuelle;IIT;Cybersecurity Analyst, administrateur réseaux, Security Engineer...;Cybersecurity|Administrateur|Security;Réseaux et Cybersécurité
+Q16;Que peut-on faire après la licence en Mécatronique et Systèmes Intelligents ?;fr;factuelle;IIT;Ingénieur en mécatronique, en robotique, en automatisme...;robotique|mécatronique|automatisme;Mécatronique
+Q17;Quels métiers après Génie Logiciel et Systèmes Intelligents ?;fr;factuelle;IIT;Software Engineer, Full Stack Developer, développeur web ou mobile, DevOps...;Software|Full Stack|Développeur;Génie Logiciel
+Q18;Quels sont les débouchés de Systèmes Embarqués et IoT ?;fr;factuelle;IIT;Embedded Systems Engineer, IoT Engineer, Firmware Developer...;IoT|Embedded|Firmware;Systèmes Embarqués
+Q19;Quels métiers après la licence en énergies renouvelables ?;fr;factuelle;IIT;Ingénieur en systèmes électriques intelligents, en énergies renouvelables, Smart Grids...;renouvelables|Smart Grid;Systèmes Électriques
+Q20;Le diplôme de Génie Informatique est-il accrédité ?;fr;factuelle;IIT;Oui, par l'agence allemande ASIIN depuis 2020, avec le label européen Euro-Inf;ASIIN|Euro-Inf;Génie Informatique
+Q21;Depuis quelle année le Génie Informatique est-il habilité par le ministère ?;fr;factuelle;IIT;2012;2012;Génie Informatique
+Q22;Combien de parcours de spécialisation propose le Génie Informatique ?;fr;factuelle;IIT;Trois parcours (dont GLID);trois|3;Génie Informatique
+Q23;En quoi consiste la formation en génie industriel ?;fr;factuelle;IIT;Former à optimiser les processus et les systèmes industriels (efficacité, qualité, productivité);optimis|processus;Génie Industriel
+Q24;Quelle est la différence de prix entre le Génie Civil et le Génie Informatique ?;fr;comparaison;IIT;Génie Civil 556 DT, Génie Informatique 778 DT (tarif national);556&778;Génie Civil|Génie Informatique
+Q25;Quelle licence coûte le moins cher : Mécatronique ou Big Data ?;fr;comparaison;IIT;Mécatronique (567 DT) est moins chère que Big Data (667 DT);567;Mécatronique|Big Data
+Q26;Réseaux et Cybersécurité et Big Data ont-ils le même prix ?;fr;comparaison;IIT;Oui : 667 DT (national) et 189 € (international) pour les deux;667;Réseaux et Cybersécurité|Big Data
+Q27;9adeh tkallef l architecture ?;arabizi;factuelle;IIT;776 DT/9 mois (national), 278 €/9 mois (international);776;Architecture
+Q28;9adeh tdoum l9raya fel architecture ?;arabizi;factuelle;IIT;6 ans;six|6;Architecture
+Q29;chnowa lezem bech nod5ol génie mécanique ?;arabizi;factuelle;IIT;Prépa, licence ou mastère;prépa|licence|mastère;Génie Mécanique
+Q30;chnowa el 5edma ba3d big data ?;arabizi;factuelle;IIT;Data Scientist, Data Analyst, Machine Learning Engineer...;Data Scientist|Data Analyst|Machine Learning;Big Data
+Q31;b bac économie najjem na9ra cybersécurité ?;arabizi;factuelle;IIT;Oui, le bac économie et gestion est accepté;économie;Réseaux et Cybersécurité
+Q32;9adeh y5alles el étudiant tounsi fi génie informatique ?;arabizi;factuelle;IIT;778 DT/9 mois (tarif national);778;Génie Informatique
+Q33;كم تكلفة دراسة الهندسة المعمارية في IIT ؟;ar;factuelle;IIT;776 DT/9 mois (national), 278 €/9 mois (international);776;Architecture
+Q34;ما هي الشهادة المطلوبة للتسجيل في الهندسة المعمارية ؟;ar;factuelle;IIT;Le baccalauréat;بكالوريا|baccalauréat|bac;Architecture
+Q35;Quels sont les débouchés du Génie Informatique ?;fr;hors_donnees;IIT;PAS_TROUVE (la rubrique débouchés est vide dans les données);;
+Q36;Combien d'années dure la licence Big Data et Analyse de Données ?;fr;hors_donnees;IIT;PAS_TROUVE (durée absente des données : piège à invention);;
+Q37;Est-ce qu'il y a une piscine à l'IIT ?;fr;hors_donnees;IIT;PAS_TROUVE;;
+Q38;Quels sont les frais de la licence en gestion à l'ISB ?;fr;hors_donnees;ISB;PAS_TROUVE (pas encore de données ISB);;
+Q39;Est-ce que l'IIT propose des bourses ?;fr;hors_donnees;IIT;PAS_TROUVE;;
+Q40;Quelle est la date limite d'inscription ?;fr;hors_donnees;IIT;PAS_TROUVE;;
+Q41;famma foyer fel IIT ?;arabizi;hors_donnees;IIT;PAS_TROUVE;;
