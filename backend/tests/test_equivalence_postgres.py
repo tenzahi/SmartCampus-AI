@@ -15,6 +15,7 @@ from app.db.models import (
 from app.services.equivalence_comparison_service import (
     EquivalenceComparisonService,
 )
+from epic23_test_support import alembic_head
 
 
 TABLE_MODELS = (
@@ -110,7 +111,7 @@ def test_schema_alembic_correspond_aux_modeles(test_postgres_engine):
         revision = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision == "f6c9d4209b53"
+    assert revision == alembic_head()
 
     expected_tables = {model.__tablename__ for model in TABLE_MODELS}
     assert all(

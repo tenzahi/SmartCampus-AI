@@ -273,15 +273,20 @@ def test_postgres_engine():
 def postgres_sessions(test_postgres_engine):
     schema = f"epic23_{uuid.uuid4().hex}"
     with test_postgres_engine.begin() as connection:
+        # pgvector (table document_chunks) : l'extension vit dans "public".
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
 
     schema_engine = create_engine(
         test_postgres_engine.url,
-        connect_args={"options": f"-csearch_path={schema}"},
+        # "public" en second : pour trouver le type vector, sans y créer de table.
+        connect_args={"options": f"-csearch_path={schema},public"},
         pool_pre_ping=True,
     )
     try:
-        Base.metadata.create_all(schema_engine)
+        # checkfirst=False : toujours creer les tables dans le schema du test,
+        # meme si une table du meme nom est visible dans "public".
+        Base.metadata.create_all(schema_engine, checkfirst=False)
         factory = sessionmaker(
             bind=schema_engine,
             autocommit=False,
@@ -387,3 +392,21 @@ def guest_headers(session: dict) -> dict[str, str]:
 
 def jwt_headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def alembic_head() -> str:
+    """Derniere migration Alembic (tete unique), lue depuis les fichiers.
+
+    Evite d'ecrire un numero de migration en dur dans les tests : il change
+    a chaque nouvelle migration ou fusion de branches.
+    """
+    from pathlib import Path
+
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    config = Config()
+    config.set_main_option(
+        "script_location", str(Path(__file__).resolve().parents[1] / "alembic")
+    )
+    return ScriptDirectory.from_config(config).get_current_head()

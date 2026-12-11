@@ -3,6 +3,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db.models import Preinscription
+from epic23_test_support import alembic_head
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def test_preinscriptions_table_exists_and_alembic_head(test_postgres_engine):
         revision = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision == "f6c9d4209b53"
+    assert revision == alembic_head()
     assert inspector.has_table(Preinscription.__tablename__, schema="public")
 
 

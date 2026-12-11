@@ -9,6 +9,7 @@ from app.core.exceptions import SmartCampusException
 from app.db.models import Appointment, AppointmentSlot
 from app.schemas.appointment import AppointmentCreate
 from app.services.appointment_service import AppointmentService
+from epic23_test_support import alembic_head
 
 
 def test_appointments_tables_and_alembic_head(test_postgres_engine):
@@ -17,7 +18,7 @@ def test_appointments_tables_and_alembic_head(test_postgres_engine):
         revision = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision == "f6c9d4209b53"
+    assert revision == alembic_head()
     assert inspector.has_table(AppointmentSlot.__tablename__, schema="public")
     assert inspector.has_table(Appointment.__tablename__, schema="public")
 

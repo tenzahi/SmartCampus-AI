@@ -438,7 +438,10 @@ def test_alembic_constructs_migration_graph_without_error():
 
     heads = script.get_heads()
     assert len(heads) == 1, f"Tête de migration non unique : {heads}"
-    assert heads == [SA77_HEAD]
+    # Depuis la fusion du sprint 2, la tête unique est la migration de fusion :
+    # on vérifie seulement que la tête SA-77 fait bien partie de son historique.
+    historique = {rev.revision for rev in script.iterate_revisions(heads[0], "base")}
+    assert SA77_HEAD in historique
 
     first = script.get_revision("a1b2c3d4e5f6")
     assert first is not None
