@@ -14,11 +14,11 @@ import rag.search as search_module
 from rag.search import get_connection, search
 
 
-def vecteur(position: int) -> np.ndarray:
-    """Un vecteur de 1024 zéros avec un 1 à la position donnée."""
+def vecteur(*positions: int) -> np.ndarray:
+    """Un vecteur de 1024 zéros avec un 1 aux positions données (puis normalisé)."""
     v = np.zeros(1024, dtype=np.float32)
-    v[position] = 1.0
-    return v
+    v[list(positions)] = 1.0
+    return v / np.linalg.norm(v)
 
 
 @pytest.fixture
@@ -65,6 +65,8 @@ def test_seulement_la_version_active(conn, monkeypatch):
     # ... mais seule la version 1 (active) est renvoyée.
     assert "PYTEST version 1 (active)" in contenus
     assert "PYTEST version 2 (pas encore active)" not in contenus
+
+
 def test_document_pas_encore_indexe_ignore(conn, monkeypatch):
     """Un document sans indexed_version (NULL) ne doit jamais sortir."""
     with conn.cursor() as cur:
@@ -97,11 +99,6 @@ def test_filtre_etablissement(conn, monkeypatch):
         {"question": "x", "etablissement": "ENIS"},
     ],
 )
-def vecteur(*positions: int) -> np.ndarray:
-    """Un vecteur de 1024 zéros avec un 1 aux positions données (puis normalisé)."""
-    v = np.zeros(1024, dtype=np.float32)
-    v[list(positions)] = 1.0
-    return v / np.linalg.norm(v)
 def test_parametres_invalides(parametres):
     """Ces erreurs sont détectées avant même d'appeler Ollama ou la base."""
     with pytest.raises(ValueError):
