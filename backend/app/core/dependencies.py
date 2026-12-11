@@ -107,6 +107,7 @@ require_candidate = require_role(["candidate"])
 require_responsable_nau = require_role(["responsable_nau"])
 require_admin = require_role(["admin"])
 
-# Seul le Responsable NAU gere le catalogue; l'administrateur conserve son
-# perimetre de gestion des comptes et des droits, sans acces implicite au contenu metier.
-catalogue_writer = require_responsable_nau
+# Le Responsable NAU gere le catalogue. D'apres le cahier des charges (acteur
+# Administrateur : "configurer les formations" et "les modeles de QCM"),
+# l'administrateur garde aussi ce droit.
+catalogue_writer = require_role(["admin", "responsable_nau"])

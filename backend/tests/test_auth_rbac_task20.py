@@ -221,7 +221,13 @@ def test_ecriture_task20_autorise_le_responsable_nau(monkeypatch):
     assert response.json()["code"] == "GL"
 
 
-def test_ecriture_task20_refuse_un_administrateur(monkeypatch):
+def test_ecriture_task20_autorise_un_administrateur(monkeypatch):
+    """Cahier des charges : l'administrateur "configure les formations"."""
+    monkeypatch.setattr(
+        SpecialiteService,
+        "create_specialite",
+        lambda payload: _specialite_read(),
+    )
     _register()
     _set_role("candidat@example.com", "admin")
     token = _token()
@@ -232,7 +238,7 @@ def test_ecriture_task20_refuse_un_administrateur(monkeypatch):
         headers={"Authorization": f"Bearer {token}"},
     )
 
-    assert response.status_code == 403
+    assert response.status_code == 201
 
 
 def test_lecture_task20_reste_publique(monkeypatch):

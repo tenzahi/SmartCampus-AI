@@ -217,7 +217,7 @@ def test_merge_refuse_un_role_non_candidat(epic23_app, fake_redis, sqlite_sessio
 
 @pytest.mark.parametrize(
     ("role", "expected_status"),
-    [("candidate", 403), ("responsable_nau", 201), ("admin", 403)],
+    [("candidate", 403), ("responsable_nau", 201), ("admin", 201)],
 )
 def test_roles_officiels_et_droits_catalogue(
     epic23_app,
