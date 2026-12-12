@@ -1,0 +1,7 @@
+﻿id;question;langue;type;recherche_ok;rang_bonne_source;reponse_ok;faux_refus;erreur;temps_s;reponse;sources_trouvees
+Q20;Le diplôme de Génie Informatique est-il accrédité ?;fr;factuelle;;;;False;connection timeout expired;138.0;;
+Q21;Depuis quelle année le Génie Informatique est-il habilité par le ministère ?;fr;factuelle;;;;False;connection timeout expired;2131.6;;
+Q22;Combien de parcours de spécialisation propose le Génie Informatique ?;fr;factuelle;;;;False;connection timeout expired;167.3;;
+Q23;En quoi consiste la formation en génie industriel ?;fr;factuelle;;;;False;connection timeout expired;171.6;;
+Q24;Quelle est la différence de prix entre le Génie Civil et le Génie Informatique ?;fr;comparaison;;;;False;connection timeout expired;3126.9;;
+Q28;9adeh tdoum l9raya fel architecture ?;arabizi;factuelle;;;;False;connection timeout expired;356.4;;

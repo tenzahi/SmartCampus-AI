@@ -12,6 +12,8 @@ Exemples (depuis le dossier rag-service) :
   python scripts/evaluer.py --limite 5                  # les 5 premières questions, pour essayer
   python scripts/evaluer.py --nom "base"                # tout l'examen
   python scripts/evaluer.py --debut 13 --nom "suite"    # reprendre à la question 13
+  python scripts/evaluer.py --relancer eval/resultats_20261212_1557.csv --pause 10
+                                                        # reposer seulement les questions en erreur
 
 Résultats :
 - eval/resultats_<date>.csv : le détail question par question, écrit AU FUR ET À MESURE
@@ -151,11 +153,20 @@ def main() -> None:
     parser.add_argument("--limite", type=int, help="Ne poser que N questions")
     parser.add_argument("--sans-llm", action="store_true", help="Évaluer seulement la recherche (rapide)")
     parser.add_argument("--nom", default="essai", help="Nom de l'essai, pour l'historique")
+    parser.add_argument("--relancer", metavar="FICHIER",
+                        help="Reposer seulement les questions en erreur dans ce fichier de résultats")
+    parser.add_argument("--pause", type=float, default=0.0,
+                        help="Secondes d'attente entre deux questions, pour laisser souffler le PC")
     args = parser.parse_args()
 
     with open(args.questions, encoding="utf-8-sig", newline="") as f:
         questions = list(csv.DictReader(f, delimiter=";"))
-    questions = questions[max(args.debut, 1) - 1:]
+    if args.relancer:
+        with open(args.relancer, encoding="utf-8-sig", newline="") as f:
+            a_refaire = {l["id"] for l in csv.DictReader(f, delimiter=";") if (l.get("erreur") or "").strip()}
+        questions = [q for q in questions if q["id"] in a_refaire]
+    else:
+        questions = questions[max(args.debut, 1) - 1:]
     if args.limite:
         questions = questions[: args.limite]
     if not questions:
@@ -171,7 +182,9 @@ def main() -> None:
         with open(fichier, "w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=COLONNES, delimiter=";")
             w.writeheader()
-            for q in questions:
+            for numero, q in enumerate(questions):
+                if numero and args.pause:
+                    time.sleep(args.pause)
                 ligne = evaluer_une_question(q, args)
                 lignes.append(ligne)
                 w.writerow(ligne)
@@ -212,8 +225,8 @@ def main() -> None:
     print(f"Temps moyen     : {notes['temps_moyen_s']} s par question")
     if notes["erreurs"]:
         ids = ", ".join(l["id"] for l in lignes if l["erreur"])
-        print(f"Erreurs         : {notes['erreurs']} question(s) sans réponse technique ({ids}) "
-              f"-> relance-les avec --debut")
+        print(f"Erreurs         : {notes['erreurs']} question(s) sans réponse technique ({ids})\n"
+              f"  -> relance-les : python scripts/evaluer.py --relancer {fichier.relative_to(RAG_SERVICE)} --pause 10")
 
     historique = ajouter_a_l_historique(notes)
     print(f"\nDétail : {fichier.relative_to(RAG_SERVICE)}")

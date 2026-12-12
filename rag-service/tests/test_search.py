@@ -24,7 +24,7 @@ def vecteur(*positions: int) -> np.ndarray:
 @pytest.fixture
 def conn():
     try:
-        connexion = get_connection()
+        connexion = get_connection(essais=1)  # base arrêtée : on passe tout de suite
     except psycopg.OperationalError:
         pytest.skip("Base de test arrêtée : lance d'abord docker compose up -d")
     yield connexion
