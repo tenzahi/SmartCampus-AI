@@ -6,11 +6,11 @@ export default function Navbar() {
   const { token, logout } = useAuth();
 
   return (
-    <header className="bg-white/80 backdrop-blur-md border-b border-slate-200/60 px-4 md:px-8 py-3.5 flex justify-between items-center sticky top-0 z-50 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+    <header className="bg-white/80 backdrop-blur-xl border-b border-[#ece9fb] px-4 md:px-8 py-3.5 flex justify-between items-center sticky top-0 z-50 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
       
       {/* Logo (Cliquable pour retourner à l'accueil) */}
       <Link href="/" className="flex items-center gap-3 group">
-        <div className="w-11 h-11 bg-gradient-to-br from-sky-400 to-indigo-500 rounded-[14px] flex items-center justify-center shadow-md shadow-sky-200/50 group-hover:scale-105 transition-transform duration-200">
+        <div className="w-11 h-11 bg-gradient-to-br from-violet-400 via-indigo-500 to-indigo-700 rounded-[14px] flex items-center justify-center shadow-md shadow-indigo-300/60 group-hover:scale-105 transition-transform duration-200">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="white" className="w-6 h-6">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.499 5.229 50.552 50.552 0 00-2.658.813m-15.482 0A50.57 50.57 0 0112 13.489a50.57 50.57 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
           </svg>
@@ -54,10 +54,10 @@ export default function Navbar() {
           /* Bouton Espace Candidat (Visible si non connecté) */
           <Link 
             href="/login" 
-            className="text-[13px] font-bold text-slate-700 bg-white border border-slate-200 px-5 py-2.5 rounded-full hover:bg-slate-50 hover:border-slate-300 shadow-sm transition-all duration-200 flex items-center gap-2 group"
+            className="sc-btn-primary text-[13px] font-bold px-5 py-2.5 rounded-full group"
           >
             Espace Candidat
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 transition-transform">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5 text-white/80 group-hover:translate-x-0.5 transition-transform">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
           </Link>

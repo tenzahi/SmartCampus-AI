@@ -11,9 +11,11 @@ from sqlalchemy.pool import StaticPool
 from app.core.dependencies import catalogue_writer
 from app.db.base import Base
 from app.db.models import AdminAuditEvent, User
+from app.db.redis_client import get_redis
 from app.db.session import get_db
 from app.main import app
 from app.services.specialite_service import SpecialiteService
+from epic23_test_support import MemoryRedis
 
 
 test_engine = create_engine(
@@ -46,11 +48,14 @@ def _database_isolee():
         finally:
             db.close()
 
+    redis_client = MemoryRedis()
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_redis] = lambda: redis_client
     # On teste le vrai garde RBAC, pas l'override des tests métier Task20.
     app.dependency_overrides.pop(catalogue_writer, None)
     yield
     app.dependency_overrides.pop(get_db, None)
+    app.dependency_overrides.pop(get_redis, None)
     app.dependency_overrides.pop(catalogue_writer, None)
 
 
@@ -196,15 +201,14 @@ def test_ecriture_task20_refuse_un_candidat():
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("role", ["admin", "responsable_nau"])
-def test_ecriture_task20_autorise_les_roles_metier(monkeypatch, role):
+def test_ecriture_task20_autorise_le_responsable_nau(monkeypatch):
     monkeypatch.setattr(
         SpecialiteService,
         "create_specialite",
         lambda payload: _specialite_read(),
     )
     _register()
-    _set_role("candidat@example.com", role)
+    _set_role("candidat@example.com", "responsable_nau")
     token = _token()
 
     response = client.post(
@@ -215,6 +219,26 @@ def test_ecriture_task20_autorise_les_roles_metier(monkeypatch, role):
 
     assert response.status_code == 201
     assert response.json()["code"] == "GL"
+
+
+def test_ecriture_task20_autorise_un_administrateur(monkeypatch):
+    """Cahier des charges : l'administrateur "configure les formations"."""
+    monkeypatch.setattr(
+        SpecialiteService,
+        "create_specialite",
+        lambda payload: _specialite_read(),
+    )
+    _register()
+    _set_role("candidat@example.com", "admin")
+    token = _token()
+
+    response = client.post(
+        "/api/specialites",
+        json=_specialite_payload(),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 201
 
 
 def test_lecture_task20_reste_publique(monkeypatch):

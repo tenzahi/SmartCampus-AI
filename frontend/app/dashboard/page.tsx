@@ -31,8 +31,8 @@ export default function DashboardPage() {
               <span className="text-xl">🎉</span> Votre conversation a été sauvegardée !
             </h2>
             <p className="text-sm">
-              Grâce à la fonctionnalité de rattachement (Claim), toutes vos discussions avec l'assistant IA sont désormais liées à votre compte. 
-              Vous pouvez continuer votre parcours d'orientation en toute sécurité.
+              Grâce à la fonctionnalité de rattachement (Claim), toutes vos discussions avec l&apos;assistant IA sont désormais liées à votre compte.
+              Vous pouvez continuer votre parcours d&apos;orientation en toute sécurité.
             </p>
           </div>
         </div>

@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 
 const apiMocks = vi.hoisted(() => ({
   createGuestSession: vi.fn(),
+  getLatestCompanionConversation: vi.fn(),
   getGuestSession: vi.fn(),
   getMyConversations: vi.fn(),
   getMyConversation: vi.fn(),
@@ -87,6 +88,7 @@ describe("EPIC 23 visitor journeys", () => {
       status: "active",
       expires_at: "2026-11-28T00:00:00+00:00",
     });
+    apiMocks.getLatestCompanionConversation.mockResolvedValue(null);
   });
 
   afterEach(() => {

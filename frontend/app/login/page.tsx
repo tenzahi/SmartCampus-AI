@@ -62,12 +62,17 @@ function LoginContent() {
     try {
       const data = await login(email, password);
       const role: string | undefined = data.user?.role ?? data.role;
-      if (role !== "candidate" && role !== "responsable_nau" && role !== "admin") {
+      if (
+        role !== "candidate"
+        && role !== "responsable_nau"
+        && role !== "admin"
+      ) {
         throw new Error("Rôle utilisateur non pris en charge.");
       }
+      const r: string = role;
       const destination =
-        role === "candidate" ? "/candidate/dashboard" :
-        role === "responsable_nau" ? "/responsable/dashboard" :
+        r === "candidate" ? "/candidate/dashboard" :
+        r === "responsable_nau" ? "/responsable/dashboard" :
         "/admin/dashboard";
       const profile = data.user ?? {
         email,
@@ -199,13 +204,13 @@ function LoginContent() {
     <main className="flex min-h-screen w-full overflow-hidden bg-white font-sans text-slate-900">
       
       {/* Colonne de gauche : Formulaire */}
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-slate-50/70 p-6 sm:p-12 lg:p-16">
+      <div className="relative z-10 flex flex-1 flex-col items-center justify-center bg-[#f8f7ff] p-6 sm:p-12 lg:p-16">
         <div className="w-full max-w-[420px]">
           
           
 
           <div className="mb-8">
-            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 shadow-md shadow-indigo-200">
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-400 via-indigo-500 to-indigo-700 shadow-lg shadow-indigo-300/60">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="white" className="w-7 h-7">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.499 5.229 50.552 50.552 0 00-2.658.813m-15.482 0A50.57 50.57 0 0112 13.489a50.57 50.57 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
               </svg>
@@ -236,7 +241,7 @@ function LoginContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wider">Adresse Email</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-600 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                   </svg>
@@ -255,7 +260,7 @@ function LoginContent() {
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-2 uppercase tracking-wider">Mot de passe</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-600 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                   </svg>
@@ -290,7 +295,7 @@ function LoginContent() {
             <button 
               type="submit" 
               disabled={isLoggingIn}
-              className="group mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 text-sm font-semibold text-white shadow-sm shadow-indigo-200 transition-colors hover:bg-indigo-700 disabled:opacity-70"
+              className="sc-btn-primary group mt-4 flex w-full rounded-xl py-3.5 text-sm font-semibold disabled:opacity-70"
             >
               {isLoggingIn ? (
                 <span className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>
@@ -307,7 +312,7 @@ function LoginContent() {
             <div className="text-center mt-6">
               <p className="text-sm text-slate-500">
                 Vous n&apos;avez pas de compte ?{" "}
-                <Link href="/register" className="font-bold text-sky-600 hover:text-sky-700 transition-colors">
+                <Link href="/register" className="font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
                   Créer un compte
                 </Link>
               </p>
@@ -326,7 +331,7 @@ function LoginContent() {
         ></div>
         
         {/* 2. Un voile dégradé très léger (uniquement en bas pour faire ressortir le texte) */}
-        <div className="absolute inset-0 bg-slate-950/40"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-[#120f33]/85 via-[#3f2bc4]/65 to-[#8b5cf6]/45"></div>
         
         {/* 3. Le texte avec une ombre forte pour rester lisible sur l'image nette */}
         <div className="relative z-10 text-center px-12 max-w-lg">
@@ -336,7 +341,7 @@ function LoginContent() {
             </svg>
           </div>
           <h1 className="text-3xl xl:text-4xl font-extrabold text-white mb-4 tracking-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
-            Tracez votre avenir avec <span className="text-sky-300">SmartCampus AI</span>
+            Tracez votre avenir avec <span className="bg-gradient-to-r from-violet-200 to-fuchsia-200 bg-clip-text text-transparent">SmartCampus AI</span>
           </h1>
           <p className="text-white text-base leading-relaxed font-medium drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
             L&apos;intelligence artificielle au service de votre orientation universitaire à l&apos;IIT et l&apos;ISB. Découvrez le parcours d&apos;excellence fait pour vous.
@@ -350,7 +355,7 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-500"></div></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div></div>}>
       <LoginContent />
     </Suspense>
   );

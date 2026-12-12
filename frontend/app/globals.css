@@ -1,26 +1,476 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   SmartCampus AI — thème « violet élégant »
+   - fond lavande très clair, cartes blanches arrondies
+   - barre latérale violet foncé, bandeaux en dégradé
+   ========================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f5fd;
+  --foreground: #1c1838;
+
+  --brand-700: #3f2bc4;
+  --brand-600: #5136ea;
+  --brand-500: #6d4cff;
+  --brand-400: #8b6dff;
+  --brand-300: #b4a2ff;
+
+  --sidebar-from: #120f33;
+  --sidebar-via: #1d1650;
+  --sidebar-to: #2a1d6e;
+
+  --surface-border: #ebe8fa;
+  --surface-shadow: 0 12px 32px -18px rgba(63, 43, 196, 0.28);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* La couleur « indigo » de Tailwind devient la couleur de la marque :
+   toutes les pages qui l'utilisent prennent le nouveau violet. */
+@theme {
+  --color-indigo-50: #f4f2ff;
+  --color-indigo-100: #e9e5ff;
+  --color-indigo-200: #d5ccff;
+  --color-indigo-300: #b6a6ff;
+  --color-indigo-400: #957bff;
+  --color-indigo-500: #7a5cff;
+  --color-indigo-600: #5f40f2;
+  --color-indigo-700: #4f31d6;
+  --color-indigo-800: #4028ad;
+  --color-indigo-900: #33238a;
+  --color-indigo-950: #1f1554;
+
+  /* Le « bleu » est rapproché du violet pour que tout le site soit cohérent. */
+  --color-blue-50: #f1f3ff;
+  --color-blue-100: #e4e7ff;
+  --color-blue-200: #cdd2ff;
+  --color-blue-300: #aab2ff;
+  --color-blue-400: #868ffd;
+  --color-blue-500: #676ff7;
+  --color-blue-600: #5052ea;
+  --color-blue-700: #4342cf;
+  --color-blue-800: #3736a8;
+  --color-blue-900: #2e2f84;
+  --color-blue-950: #1c1c50;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: #ddd5ff;
+  color: #1f1554;
+}
+
+/* -------------------------------------------------------------------------
+   Fonds d'espace
+   ------------------------------------------------------------------------- */
+.candidate-shell,
+.workspace-shell {
+  background:
+    radial-gradient(1100px 520px at 100% -10%, rgba(139, 109, 255, 0.12), transparent 60%),
+    radial-gradient(800px 420px at -10% 110%, rgba(56, 189, 248, 0.08), transparent 60%),
+    var(--background);
+}
+
+/* -------------------------------------------------------------------------
+   Espace connecté : fond aurora, barre flottante, île en haut
+   ------------------------------------------------------------------------- */
+.sc-shell {
+  background: var(--background);
+}
+
+/* Fond aurora : trois halos très doux qui dérivent lentement */
+.sc-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sc-aurora span {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.sc-aurora-a {
+  left: -10vw;
+  top: -22vw;
+  width: 58vw;
+  height: 58vw;
+  background: radial-gradient(closest-side, rgba(124, 92, 255, 0.3), transparent);
+  animation: sc-drift-a 34s ease-in-out infinite alternate;
+}
+
+.sc-aurora-b {
+  right: -14vw;
+  top: 6vh;
+  width: 48vw;
+  height: 48vw;
+  background: radial-gradient(closest-side, rgba(56, 189, 248, 0.2), transparent);
+  animation: sc-drift-b 42s ease-in-out infinite alternate;
+}
+
+.sc-aurora-c {
+  left: 28vw;
+  bottom: -26vw;
+  width: 46vw;
+  height: 46vw;
+  background: radial-gradient(closest-side, rgba(232, 121, 249, 0.17), transparent);
+  animation: sc-drift-c 48s ease-in-out infinite alternate;
+}
+
+@keyframes sc-drift-a {
+  to { transform: translate3d(16vw, 12vh, 0) scale(1.12); }
+}
+
+@keyframes sc-drift-b {
+  to { transform: translate3d(-14vw, 22vh, 0) scale(0.9); }
+}
+
+@keyframes sc-drift-c {
+  to { transform: translate3d(-12vw, -16vh, 0) scale(1.18); }
+}
+
+/* Barre flottante : 76 px en icônes, s'élargit au survol ou au clavier */
+.sc-rail {
+  width: 76px;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(120% 60% at 0% 100%, rgba(139, 92, 246, 0.35), transparent 70%),
+    linear-gradient(180deg, #161038 0%, #261962 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 30px 60px -28px rgba(31, 21, 84, 0.7),
+    0 0 0 1px rgba(31, 21, 84, 0.06);
+  color: #fff;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .sc-rail:hover {
+    width: 256px;
+    transition-delay: 60ms;
+  }
+}
+
+.sc-rail:has(:focus-visible) {
+  width: 256px;
+}
+
+.sc-rail[data-expanded="true"] {
+  width: min(288px, calc(100vw - 1.5rem));
+}
+
+.sc-rail-label {
+  opacity: 0;
+  transform: translateX(-6px);
+  white-space: nowrap;
+  transition: opacity 0.18s ease, transform 0.25s ease;
+}
+
+.sc-rail:hover .sc-rail-label,
+.sc-rail:has(:focus-visible) .sc-rail-label,
+.sc-rail[data-expanded="true"] .sc-rail-label {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.14s;
+}
+
+.sc-rail[data-expanded="true"] .sc-rail-label {
+  transition: none;
+}
+
+.sc-rail-logo {
+  background: linear-gradient(140deg, #a78bfa 0%, #6d4cff 45%, #4f31d6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 20px -8px rgba(109, 76, 255, 0.9);
+}
+
+.sc-rail-divider {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0));
+}
+
+.sc-rail-link {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 16px;
+  color: rgba(237, 233, 254, 0.62);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.sc-rail-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sc-rail-link[aria-current="page"],
+.sc-rail-link[aria-current="page"]:hover {
+  color: #fff;
+  background: transparent;
+}
+
+.sc-rail-link:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+
+/* Pastille lumineuse : glisse (avec un petit rebond) vers la page active */
+.sc-rail-pill {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44px;
+  border-radius: 16px;
+  transform: translateY(calc(var(--i, 0) * 50px));
+  background: linear-gradient(135deg, #6d4cff 0%, #9d5cf6 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 28px -6px rgba(139, 92, 246, 0.8),
+    0 0 30px -2px rgba(124, 92, 255, 0.5);
+  transition: transform 0.6s cubic-bezier(0.34, 1.35, 0.64, 1), opacity 0.2s ease;
+}
+
+.sc-rail-pill::before {
+  /* trait de lumière sur le bord de la barre */
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 11px;
+  bottom: 11px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: #ede9fe;
+  box-shadow: 0 0 12px 2px rgba(216, 180, 254, 0.95);
+}
+
+/* Île en haut : pilule en verre qui se resserre quand on fait défiler */
+.sc-island {
+  height: 64px;
+  max-width: 1280px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(95, 64, 242, 0.06),
+    0 18px 40px -26px rgba(63, 43, 196, 0.4);
+  backdrop-filter: blur(18px) saturate(1.5);
+  transition:
+    max-width 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.35s ease,
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.sc-island[data-scrolled="true"] {
+  height: 56px;
+  max-width: 940px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(95, 64, 242, 0.08),
+    0 22px 44px -22px rgba(63, 43, 196, 0.5);
+}
+
+.sc-island[data-scrolled="true"] .sc-island-sub {
+  display: none;
+}
+
+.sc-topfade {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 20;
+  height: 96px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(246, 245, 253, 0.94) 0%, rgba(246, 245, 253, 0.72) 55%, rgba(246, 245, 253, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.sc-topfade[data-visible="true"] {
+  opacity: 1;
+}
+
+.sc-search-trigger {
+  background: #f4f2ff;
+  border: 1px solid #e9e5ff;
+}
+
+.sc-search-trigger:hover {
+  background: #ede9ff;
+  border-color: #d5ccff;
+}
+
+.sc-avatar {
+  background: conic-gradient(from 200deg, #6d4cff, #38bdf8, #e879f9, #6d4cff);
+  box-shadow: 0 0 0 2px #fff, 0 6px 16px -6px rgba(109, 76, 255, 0.8);
+}
+
+/* Palette de recherche (Ctrl + K) */
+.sc-palette-backdrop {
+  background: rgba(22, 14, 56, 0.35);
+  backdrop-filter: blur(6px);
+  animation: sc-fade-in 0.18s ease-out;
+}
+
+.sc-palette {
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.985);
+  box-shadow:
+    0 0 0 1px rgba(95, 64, 242, 0.08),
+    0 40px 80px -30px rgba(31, 21, 84, 0.55);
+  animation: sc-pop-in 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sc-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes sc-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   Surfaces, boutons, badges
+   ------------------------------------------------------------------------- */
+.sc-card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--surface-border);
+  background: #fff;
+  box-shadow: var(--surface-shadow);
+}
+
+.sc-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  color: #fff;
+  background:
+    radial-gradient(900px 340px at 85% 0%, rgba(196, 181, 253, 0.45), transparent 60%),
+    linear-gradient(120deg, #23185f 0%, #3f2bc4 38%, #6d4cff 70%, #a78bfa 100%);
+  box-shadow: 0 24px 48px -24px rgba(63, 43, 196, 0.65);
+}
+
+.sc-glass {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+}
+
+.candidate-primary-button,
+.sc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #5136ea 0%, #7a5cff 60%, #8b5cf6 100%);
+  box-shadow: 0 12px 24px -12px rgba(81, 54, 234, 0.75);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.candidate-primary-button:hover,
+.sc-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 16px 28px -12px rgba(81, 54, 234, 0.85);
+  transform: translateY(-1px);
+}
+
+.candidate-primary-button:disabled,
+.sc-btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+.candidate-secondary-button,
+.sc-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #3f2bc4;
+  background: #fff;
+  border: 1px solid #e2dcff;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.candidate-secondary-button:hover,
+.sc-btn-secondary:hover {
+  background: #f4f2ff;
+  border-color: #cfc4ff;
+}
+
+.sc-btn-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #3f2bc4;
+  background: #fff;
+  box-shadow: 0 10px 24px -12px rgba(15, 10, 60, 0.55);
+  transition: transform 0.15s ease;
+}
+
+.sc-btn-light:hover {
+  transform: translateY(-1px);
+}
+
+/* Petite animation douce pour les illustrations */
+@keyframes sc-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.sc-float {
+  animation: sc-float 6s ease-in-out infinite;
+}
+
+.sc-float-delayed {
+  animation: sc-float 7s ease-in-out 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-float,
+  .sc-float-delayed,
+  .sc-aurora span,
+  .sc-palette,
+  .sc-palette-backdrop {
+    animation: none;
+  }
+
+  .sc-rail,
+  .sc-rail-pill,
+  .sc-rail-label,
+  .sc-island,
+  .sc-topfade {
+    transition: none;
+  }
 }

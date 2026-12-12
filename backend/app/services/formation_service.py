@@ -2,6 +2,7 @@ import logging
 from typing import Optional
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.core.database import engine
 from app.schemas.formation import FormationCreate, FormationRead, FormationUpdate
@@ -64,18 +65,30 @@ class FormationService:
             return [dict(r) for r in rows]
 
     @staticmethod
-    def get_formation_by_id(formation_id: int) -> Optional[dict]:
+    def get_formation_by_id(
+        formation_id: int,
+        db: Session | None = None,
+    ) -> Optional[dict]:
         """Récupérer une formation par son ID. Retourne None si introuvable."""
         query = (
             "SELECT id, etablissement, nom, niveau, description "
             "FROM programmes WHERE id = :id"
         )
 
+        if db is not None:
+            row = (
+                db.execute(text(query), {"id": formation_id})
+                .mappings()
+                .first()
+            )
+            return dict(row) if row is not None else None
         with engine.connect() as conn:
-            row = conn.execute(text(query), {"id": formation_id}).mappings().first()
-            if row is None:
-                return None
-            return dict(row)
+            row = (
+                conn.execute(text(query), {"id": formation_id})
+                .mappings()
+                .first()
+            )
+            return dict(row) if row is not None else None
 
     @staticmethod
     def create_formation(payload: dict) -> dict:

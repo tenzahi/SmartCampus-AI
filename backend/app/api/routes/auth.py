@@ -69,7 +69,11 @@ def _public_audit_details(event: AdminAuditEvent) -> dict[str, str] | None:
         return None
     if set(event.details) != allowed_fields:
         return None
-    allowed_roles = {"candidate", "responsable_nau", "admin"}
+    allowed_roles = {
+        "candidate",
+        "responsable_nau",
+        "admin",
+    }
     if any(
         not isinstance(value, str) or value not in allowed_roles
         for value in event.details.values()
@@ -364,6 +368,11 @@ def update_user_role(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin),
 ):
+    if user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Un administrateur ne peut pas modifier son propre rôle.",
+        )
     if payload.role not in {"candidate", "responsable_nau", "admin"}:
         raise HTTPException(status_code=400, detail="Rôle métier invalide.")
     user = db.scalar(select(User).where(User.id == user_id))

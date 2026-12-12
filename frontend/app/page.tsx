@@ -74,7 +74,7 @@ export default function Home() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50 font-sans selection:bg-indigo-100">
+    <div className="candidate-shell flex h-screen flex-col font-sans selection:bg-indigo-100">
       <Navbar />
 
       {/* 💬 Zone de Chat */}
@@ -82,9 +82,45 @@ export default function Home() {
         
         {isInitializing && (
           <div className="flex flex-col justify-center items-center h-full gap-4">
-            <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-sky-100 border-t-sky-500 shadow-lg shadow-sky-100"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-[3px] border-indigo-100 border-t-indigo-500 shadow-lg shadow-indigo-100"></div>
             <p className="text-sm text-slate-500 font-medium animate-pulse">Initialisation de votre session sécurisée...</p>
           </div>
+        )}
+
+        {/* Accueil visiteur : bandeau + suggestions */}
+        {!isInitializing && messages.length <= 1 && (
+          <section className="sc-hero px-6 py-7 sm:px-8">
+            <span className="sc-glass inline-flex rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide">
+              Orientation IIT &amp; ISB ✦
+            </span>
+            <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+              Trouvez la formation faite pour vous
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100/90">
+              Posez vos questions en français, en tunisien ou en arabizi : formations, frais,
+              conditions d&apos;admission, débouchés.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {[
+                "Quelles formations propose l'IIT ?",
+                "Combien coûte la formation Architecture ?",
+                "Quelles sont les conditions d'admission ?",
+                "9adeh soum el génie civil ?",
+              ].map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => {
+                    setInput(suggestion);
+                    inputRef.current?.focus();
+                  }}
+                  className="sc-glass rounded-full px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/25"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         {!isInitializing && messages.map((msg, i) => (
@@ -92,8 +128,8 @@ export default function Home() {
             
             {/* Avatar de l'IA */}
             {msg.role === "assistant" && (
-              <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center mr-4 mt-1 flex-shrink-0 border border-slate-200/60 shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-sky-500">
+              <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl flex items-center justify-center mr-4 mt-1 flex-shrink-0 shadow-md shadow-indigo-300/50">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-white">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.499 5.229 50.552 50.552 0 00-2.658.813m-15.482 0A50.57 50.57 0 0112 13.489a50.57 50.57 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
                 </svg>
               </div>
@@ -102,8 +138,8 @@ export default function Home() {
             <div 
               className={`max-w-[85%] md:max-w-[75%] p-4 text-[15px] leading-relaxed shadow-sm ${
                 msg.role === "user" 
-                  ? "rounded-2xl rounded-tr-md bg-indigo-600 text-white shadow-sm shadow-indigo-900/10"
-                  : "rounded-2xl rounded-tl-md border border-slate-200/80 bg-white text-slate-700 shadow-sm"
+                  ? "rounded-2xl rounded-tr-md bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-md shadow-indigo-300/40"
+                  : "rounded-2xl rounded-tl-md border border-[#ebe8fa] bg-white text-slate-700 shadow-[0_10px_28px_-18px_rgba(63,43,196,0.35)]"
               }`}
             >
               {msg.content}
@@ -114,8 +150,8 @@ export default function Home() {
         {/* Indicateur de frappe (Loading) */}
         {loading && (
           <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2">
-            <div className="w-10 h-10 bg-white rounded-2xl flex items-center justify-center mr-4 mt-1 flex-shrink-0 border border-slate-200/60 shadow-sm">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-sky-500">
+            <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-2xl flex items-center justify-center mr-4 mt-1 flex-shrink-0 shadow-md shadow-indigo-300/50">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6 text-white">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.499 5.229 50.552 50.552 0 00-2.658.813m-15.482 0A50.57 50.57 0 0112 13.489a50.57 50.57 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
               </svg>
             </div>
@@ -130,7 +166,7 @@ export default function Home() {
       </main>
 
       {/* ⌨️ Barre de saisie (Input) Moderne */}
-      <footer className="sticky bottom-0 z-10 border-t border-slate-200/70 bg-slate-50/95 py-5 backdrop-blur-sm">
+      <footer className="sticky bottom-0 z-10 border-t border-[#ece9fb] bg-white/80 py-5 backdrop-blur-xl">
         <div className="max-w-3xl mx-auto px-4 md:px-6">
           <form 
             onSubmit={handleSend} 
@@ -149,7 +185,7 @@ export default function Home() {
             <button 
               type="submit" 
               disabled={loading || !input.trim() || isInitializing} 
-              className="group flex shrink-0 items-center justify-center rounded-xl bg-indigo-600 p-3.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="sc-btn-primary group flex shrink-0 rounded-xl p-3.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40"
             >
               {/* Icône d'envoi SVG */}
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300">

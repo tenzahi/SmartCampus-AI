@@ -4,14 +4,18 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import CandidatePage from "@/components/CandidatePage";
+import CompanionPreinscriptionPanel from "@/components/CompanionPreinscriptionPanel";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
 import { useAuth } from "@/lib/AuthContext";
 import {
   ApiError,
   CHAT_MESSAGE_MAX_LENGTH,
+  claimSession,
+  createGuestSession,
   getMyConversation,
   sendMessage,
 } from "@/lib/api";
+import { claimGuestSessionForCandidate } from "@/lib/guestSession";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -36,6 +40,11 @@ export default function CandidateChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"orientation" | "companion">("orientation");
+  // Le candidat a cliqué « Démarrer une conversation » : la session sera créée
+  // et rattachée à son compte au premier message (son clic vaut consentement).
+  const [pendingStart, setPendingStart] = useState(false);
+  const [attaching, setAttaching] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -135,6 +144,50 @@ export default function CandidateChatPage() {
       return;
     }
 
+    // Nouvelle conversation démarrée depuis cette page : on crée la session,
+    // on envoie le 1er message, puis on la rattache au compte du candidat.
+    if (pendingStart && chatState !== "ready") {
+      if (!message || !token || user?.id === undefined || sending) return;
+
+      setInput("");
+      setError("");
+      setSending(true);
+      setMessages([{ role: "user", content: message }]);
+      setMessagesOwner(user.id);
+
+      try {
+        const session = await createGuestSession();
+        const first = await sendMessage(session.guest_session_id, session.guest_token, message);
+        await claimSession(session.guest_session_id, session.guest_token, token);
+        localStorage.setItem(
+          `candidate_claimed_session_${user.id}`,
+          JSON.stringify({
+            sessionId: session.guest_session_id,
+            guestToken: session.guest_token,
+            candidateId: user.id,
+          })
+        );
+        setConversationId(first.conversation_id);
+        setConversationOwner(user.id);
+        setMessages([
+          { role: "user", content: message },
+          { role: "assistant", content: first.answer },
+        ]);
+        setPendingStart(false);
+        setChatState("ready");
+      } catch (startError) {
+        setMessages([]);
+        setError(
+          startError instanceof Error
+            ? startError.message
+            : "Impossible de démarrer la conversation."
+        );
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
     const sessionId = claimed?.sessionId;
     const guestToken = claimed?.guestToken;
 
@@ -150,6 +203,7 @@ export default function CandidateChatPage() {
     ) {
       return;
     }
+
 
     setInput("");
     setError("");
@@ -219,6 +273,55 @@ export default function CandidateChatPage() {
     }
   };
 
+  const attachVisitorSession = async () => {
+    const sessionId = localStorage.getItem("guest_session_id");
+    const guestToken = localStorage.getItem("guest_token");
+    if (!token || user?.id === undefined || !sessionId || !guestToken) {
+      setPendingStart(true);
+      return;
+    }
+    setAttaching(true);
+    setError("");
+    try {
+      const result = await claimGuestSessionForCandidate(sessionId, guestToken, token, user.id);
+      if (result.status === "empty") {
+        // Session visiteur sans message : on démarre simplement une nouvelle conversation.
+        setPendingStart(true);
+        return;
+      }
+      const firstConversation = result.conversation_ids[0];
+      if (firstConversation) {
+        try {
+          const detail = await getMyConversation(firstConversation, token);
+          setConversationId(firstConversation);
+          setConversationOwner(user.id);
+          setMessages(
+            detail.messages
+              .filter(({ role }) => role === "user" || role === "assistant")
+              .map(({ role, content }) => ({
+                role: role === "user" ? "user" : "assistant",
+                content,
+              }))
+          );
+          setMessagesOwner(user.id);
+        } catch {
+          // L'historique reste disponible dans « Conversations ».
+        }
+      }
+      setChatState("ready");
+    } catch (attachError) {
+      setError(
+        attachError instanceof Error
+          ? attachError.message
+          : "Impossible de rattacher cette conversation."
+      );
+    } finally {
+      setAttaching(false);
+    }
+  };
+
+  const canChat = chatState === "ready" || pendingStart;
+
   const visibleMessages =
     user?.id === messagesOwner ? messages : [];
 
@@ -226,32 +329,59 @@ export default function CandidateChatPage() {
     <CandidatePage
       title="Assistant d’orientation"
       description="Votre espace intelligent pour vous accompagner dans votre parcours académique."
+      showHeader={false}
     >
       <div className="mx-auto w-full max-w-6xl space-y-5 pb-6">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Mode d'assistant">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "orientation"}
+            onClick={() => setMode("orientation")}
+            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              mode === "orientation"
+                ? "sc-btn-primary"
+                : "border border-[#e7e3fb] bg-white text-slate-700 hover:bg-indigo-50"
+            }`}
+          >
+            Assistant d&apos;orientation
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "companion"}
+            onClick={() => setMode("companion")}
+            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+              mode === "companion"
+                ? "sc-btn-primary"
+                : "border border-[#e7e3fb] bg-white text-slate-700 hover:bg-indigo-50"
+            }`}
+          >
+            Accompagnement préinscription (SA-76)
+          </button>
+        </div>
 
-        {/* Bannière pastel - Assistant */}
-        <section className="relative overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-r from-[#EAF7FF] via-[#EEF2FF] to-[#F3F0FF] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
-          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-200/30 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-cyan-200/30 blur-3xl" />
+        {mode === "companion" ? (
+          <CompanionPreinscriptionPanel token={token} />
+        ) : (
+          <>
 
+        {/* Bandeau de l'assistant */}
+        <section className="sc-hero px-6 py-6 sm:px-8">
           <div className="relative flex items-center justify-between gap-5">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/70 px-3 py-1 text-[10px] font-semibold tracking-wider text-sky-800">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
+              <span className="sc-glass inline-flex items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold tracking-wider text-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                 SMARTCAMPUS AI · ASSISTANT
               </span>
-
-              <h1 className="mt-3 text-xl font-semibold tracking-tight text-[#243B70] sm:text-2xl">
+              <h1 className="mt-3 text-xl font-bold tracking-tight sm:text-2xl">
                 Assistant d’orientation
               </h1>
-
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
-                Posez vos questions et obtenez un accompagnement
-                intelligent pour votre parcours académique.
+              <p className="mt-2 max-w-xl text-sm leading-6 text-violet-100/90">
+                Posez vos questions et obtenez des réponses basées sur les documents officiels de l’IIT et de l’ISB.
               </p>
             </div>
-
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/90 bg-white/80 text-sky-700 shadow-sm sm:flex">
+            <div className="sc-glass hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white sm:flex">
               <WorkspaceIcon name="assistant" className="h-7 w-7" />
             </div>
           </div>
@@ -270,56 +400,68 @@ export default function CandidateChatPage() {
           </section>
         )}
 
-        {/* Session manquante */}
-        {chatState === "missing" && (
-          <section className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+        {/* Pas encore de conversation : on démarre ici, sans détour */}
+        {chatState === "missing" && !pendingStart && (
+          <section className="sc-card p-7 sm:p-9">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
               <WorkspaceIcon name="assistant" className="h-7 w-7" />
             </div>
-
-            <h2 className="mt-5 text-xl font-bold text-slate-900">
-              Aucune session de chat rattachée
+            <h2 className="mt-5 text-xl font-bold text-[#1c1838]">
+              Démarrez une conversation avec l’assistant
             </h2>
-
             <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
-              Pour commencer une discussion, utilisez d’abord le chat
-              visiteur. Vous pourrez ensuite demander explicitement
-              son rattachement depuis votre tableau de bord.
+              Posez vos questions sur les formations, les frais et les admissions.
+              La conversation sera enregistrée dans votre compte pour que vous
+              puissiez la retrouver plus tard.
             </p>
-
-            <Link
-              href="/"
-              className="candidate-primary-button mt-6 inline-flex rounded-xl px-5 py-3 text-sm font-semibold"
+            <button
+              type="button"
+              onClick={() => setPendingStart(true)}
+              className="sc-btn-primary mt-6 rounded-full px-6 py-3 text-sm font-semibold"
             >
-              Ouvrir le chat visiteur
-            </Link>
+              Démarrer une conversation
+              <span aria-hidden="true">→</span>
+            </button>
           </section>
         )}
 
-        {/* Session non rattachée */}
-        {chatState === "not-claimed" && (
-          <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/70 p-7 shadow-sm sm:p-9">
+        {/* Une conversation visiteur existe dans ce navigateur */}
+        {chatState === "not-claimed" && !pendingStart && (
+          <section className="sc-card bg-gradient-to-br from-white to-indigo-50/70 p-7 sm:p-9">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
               <WorkspaceIcon name="lock" className="h-7 w-7" />
             </div>
-
-            <h2 className="mt-5 text-xl font-bold text-blue-950">
-              Consentement requis
+            <h2 className="mt-5 text-xl font-bold text-[#1c1838]">
+              Reprendre votre conversation visiteur ?
             </h2>
-
             <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
-              Cette session n’est pas identifiée comme rattachée à
-              votre compte. Aucun message ne sera envoyé. Vérifiez
-              la session depuis le tableau de bord et confirmez
-              le rattachement si vous le souhaitez.
+              Une conversation commencée avant votre connexion existe dans ce navigateur.
+              Avec votre accord, elle sera ajoutée à votre compte. Vous pouvez aussi
+              commencer une nouvelle conversation.
             </p>
-
-            <Link
-              href="/candidate/dashboard"
-              className="candidate-primary-button mt-6 inline-flex rounded-xl px-5 py-3 text-sm font-semibold"
-            >
-              Vérifier le rattachement
-            </Link>
+            {error && (
+              <p role="alert" className="mt-3 text-sm text-rose-700">
+                {error}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => void attachVisitorSession()}
+                disabled={attaching}
+                className="sc-btn-primary rounded-full px-6 py-3 text-sm font-semibold"
+              >
+                {attaching ? "Rattachement…" : "Rattacher et continuer"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingStart(true)}
+                disabled={attaching}
+                className="sc-btn-secondary rounded-full px-6 py-3 text-sm font-semibold"
+              >
+                Nouvelle conversation
+              </button>
+            </div>
           </section>
         )}
 
@@ -348,13 +490,13 @@ export default function CandidateChatPage() {
         )}
 
         {/* Interface principale du chat */}
-        {chatState === "ready" && (
-          <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-200/50">
+        {canChat && (
+          <section className="sc-card overflow-hidden">
 
             {/* Barre supérieure */}
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-md shadow-sky-200">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-200">
                   <WorkspaceIcon
                     name="assistant"
                     className="h-6 w-6"
@@ -377,20 +519,20 @@ export default function CandidateChatPage() {
 
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700 sm:text-xs">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Session active
+                {chatState === "ready" ? "Session active" : "Nouvelle conversation"}
               </span>
             </div>
 
             {/* Zone des messages */}
             <div
-              className="h-[430px] space-y-6 overflow-y-auto bg-gradient-to-b from-sky-50/40 via-slate-50/50 to-white p-4 sm:h-[500px] sm:p-7"
+              className="h-[430px] space-y-6 overflow-y-auto bg-gradient-to-b from-indigo-50/40 via-white to-white p-4 sm:h-[500px] sm:p-7"
               aria-live="polite"
               aria-label="Messages de la conversation"
             >
               {/* Écran d'accueil */}
               {visibleMessages.length === 0 && (
                 <div className="flex min-h-full flex-col items-center justify-center py-8 text-center">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-sky-100 to-indigo-100 text-sky-700 shadow-sm">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-100 to-violet-100 text-indigo-600 shadow-sm">
                     <WorkspaceIcon
                       name="assistant"
                       className="h-10 w-10"
@@ -420,7 +562,7 @@ export default function CandidateChatPage() {
                           setInput(suggestion);
                           inputRef.current?.focus();
                         }}
-                        className="rounded-full border border-sky-100 bg-white px-3 py-2 text-xs font-medium text-sky-800 transition hover:border-sky-300 hover:bg-sky-50"
+                        className="rounded-full border border-indigo-100 bg-white px-3 py-2 text-xs font-medium text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-50"
                       >
                         {suggestion}
                       </button>
@@ -440,7 +582,7 @@ export default function CandidateChatPage() {
                   }`}
                 >
                   {message.role === "assistant" && (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-xs font-bold text-white shadow-sm">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white shadow-sm">
                       IA
                     </div>
                   )}
@@ -453,7 +595,7 @@ export default function CandidateChatPage() {
                     <p
                       className={`mb-1.5 text-[11px] font-semibold ${
                         message.role === "user"
-                          ? "text-right text-sky-700"
+                          ? "text-right text-indigo-600"
                           : "text-left text-indigo-700"
                       }`}
                     >
@@ -465,7 +607,7 @@ export default function CandidateChatPage() {
                     <div
                       className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-3.5 text-sm leading-7 ${
                         message.role === "user"
-                          ? "rounded-br-md bg-gradient-to-br from-sky-600 to-indigo-600 text-white shadow-md shadow-sky-200/60"
+                          ? "rounded-br-md bg-gradient-to-br from-indigo-600 to-violet-500 text-white shadow-md shadow-indigo-200/60"
                           : "rounded-bl-md border border-slate-200 bg-white text-slate-700 shadow-sm"
                       }`}
                     >
@@ -474,7 +616,7 @@ export default function CandidateChatPage() {
                   </div>
 
                   {message.role === "user" && (
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-xs font-bold text-sky-800">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700">
                       VO
                     </div>
                   )}
@@ -487,17 +629,17 @@ export default function CandidateChatPage() {
                   className="flex items-end gap-3"
                   role="status"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-xs font-bold text-white">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white">
                     IA
                   </div>
 
-                  <div className="rounded-2xl rounded-bl-md border border-sky-100 bg-white px-4 py-3 shadow-sm">
+                  <div className="rounded-2xl rounded-bl-md border border-indigo-100 bg-white px-4 py-3 shadow-sm">
                     <p className="mb-2 text-xs font-medium text-slate-500">
                       SmartCampus AI prépare une réponse
                     </p>
 
                     <div className="flex gap-1.5">
-                      <span className="h-2 w-2 animate-bounce rounded-full bg-sky-500" />
+                      <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-500" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-500 [animation-delay:150ms]" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-violet-500 [animation-delay:300ms]" />
                     </div>
@@ -522,7 +664,7 @@ export default function CandidateChatPage() {
             <div className="border-t border-slate-100 bg-white p-4 sm:p-5">
               <form
                 onSubmit={handleSend}
-                className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-sky-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-sky-50"
+                className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50"
               >
                 <label
                   htmlFor="candidate-chat-message"
@@ -546,7 +688,7 @@ export default function CandidateChatPage() {
                   type="submit"
                   disabled={sending || !input.trim()}
                   aria-label="Envoyer le message"
-                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 px-4 text-sm font-semibold text-white shadow-md shadow-sky-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-500 px-4 text-sm font-semibold text-white shadow-md shadow-indigo-200 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
                 >
                   <span className="hidden sm:inline">Envoyer</span>
                   <span aria-hidden="true">➤</span>
@@ -555,7 +697,9 @@ export default function CandidateChatPage() {
 
               <div className="mt-2 flex items-center justify-between gap-3 px-2">
                 <p className="text-[11px] text-slate-400">
-                  SmartCampus AI · Assistant d’orientation
+                  {pendingStart && chatState !== "ready"
+                    ? "En envoyant votre premier message, la conversation est enregistrée dans votre compte."
+                    : "SmartCampus AI · Assistant d’orientation"}
                 </p>
 
                 <p className="text-[11px] tabular-nums text-slate-400">
@@ -571,7 +715,7 @@ export default function CandidateChatPage() {
                   href={`/candidate/conversations/${encodeURIComponent(
                     conversationId
                   )}`}
-                  className="inline-flex items-center gap-2 text-xs font-semibold text-sky-700 transition hover:text-indigo-700"
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800"
                 >
                   Consulter cette conversation dans l’historique
                   <span aria-hidden="true">→</span>
@@ -579,6 +723,8 @@ export default function CandidateChatPage() {
               </div>
             )}
           </section>
+        )}
+          </>
         )}
 
         <p className="text-center text-xs text-slate-400">
