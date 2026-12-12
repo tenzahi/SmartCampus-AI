@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const apiMocks = vi.hoisted(() => ({
@@ -29,6 +29,16 @@ vi.mock("next/link", () => ({
 import ResponsableCandidatesPage from "@/app/responsable/candidates/page";
 import ResponsableCandidateDetailPage from "@/app/responsable/candidates/[id]/page";
 import { ApiError } from "@/lib/api";
+
+// Next.js 16 passe les params de page sous forme de Promise (lue avec use()) :
+// on rend la page dans act() pour laisser React terminer la suspension.
+async function renderDetail(id: string) {
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(<ResponsableCandidateDetailPage params={Promise.resolve({ id })} />);
+  });
+  return view;
+}
 
 const preinscription = {
   id: 12,
@@ -95,7 +105,7 @@ describe("responsable candidate dossier navigation", () => {
 
   it("shows the persisted dossier information and the controlled empty document state", async () => {
     apiMocks.getPreinscriptionForReview.mockResolvedValue(detail);
-    render(<ResponsableCandidateDetailPage params={{ id: "12" }} />);
+    await renderDetail("12");
 
     expect(await screen.findByRole("heading", { name: "Nadia Test" })).toBeInTheDocument();
     expect(screen.getByText("Formation test (3)")).toBeInTheDocument();
@@ -105,16 +115,16 @@ describe("responsable candidate dossier navigation", () => {
 
   it("renders loading and authorization/not-found errors", async () => {
     apiMocks.getPreinscriptionForReview.mockImplementation(() => new Promise(() => undefined));
-    render(<ResponsableCandidateDetailPage params={{ id: "12" }} />);
+    await renderDetail("12");
     expect(screen.getByRole("status")).toHaveTextContent("Chargement du dossier");
 
     apiMocks.getPreinscriptionForReview.mockRejectedValueOnce(new ApiError("Accès refusé", 403));
-    const { unmount } = render(<ResponsableCandidateDetailPage params={{ id: "13" }} />);
+    const { unmount } = await renderDetail("13");
     expect(await screen.findByText(/Accès refusé/)).toBeInTheDocument();
     unmount();
 
     apiMocks.getPreinscriptionForReview.mockRejectedValueOnce(new ApiError("Introuvable", 404));
-    render(<ResponsableCandidateDetailPage params={{ id: "14" }} />);
+    await renderDetail("14");
     expect(await screen.findByText("Dossier introuvable.")).toBeInTheDocument();
   });
 });
