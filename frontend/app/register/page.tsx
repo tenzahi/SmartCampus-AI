@@ -58,11 +58,11 @@ export default function RegisterPage() {
           style={{ backgroundImage: "url('/campus.webp')" }}
         ></div>
         
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/30 to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-br from-[#120f33]/85 via-[#3f2bc4]/60 to-[#8b5cf6]/35"></div>
         
         <div className="absolute bottom-16 left-16 max-w-xl z-10 text-white animate-in slide-in-from-bottom-8 duration-1000">
           <h1 className="text-4xl lg:text-5xl font-bold mb-4 leading-tight">
-            Rejoignez <span className="text-sky-400">SmartCampus AI</span>.
+            Rejoignez <span className="bg-gradient-to-r from-violet-200 to-fuchsia-200 bg-clip-text text-transparent">SmartCampus AI</span>.
           </h1>
           <p className="text-lg text-slate-200 font-light">
             Créez votre compte pour sauvegarder votre parcours d&apos;orientation et suivre vos démarches en toute sécurité.
@@ -71,11 +71,11 @@ export default function RegisterPage() {
       </div>
 
       {/* --- Côté Droit : Formulaire d'inscription --- */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative bg-slate-50 lg:bg-white lg:rounded-l-[3rem] lg:shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.1)] lg:z-20 lg:-ml-10">
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 relative bg-[#f8f7ff] lg:bg-white lg:rounded-l-[3rem] lg:shadow-[-20px_0_60px_-15px_rgba(0,0,0,0.1)] lg:z-20 lg:-ml-10">
         
         <div className="w-full max-w-[420px] animate-in slide-in-from-right-8 duration-700">
           
-          <Link href="/login" className="flex items-center gap-2 mb-8 text-slate-400 hover:text-sky-600 transition-colors w-fit group">
+          <Link href="/login" className="flex items-center gap-2 mb-8 text-slate-400 hover:text-indigo-600 transition-colors w-fit group">
              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5 group-hover:-translate-x-1 transition-transform">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
             </svg>
@@ -83,7 +83,7 @@ export default function RegisterPage() {
           </Link>
 
           <div className="mb-8">
-            <div className="w-14 h-14 bg-gradient-to-br from-sky-400 to-indigo-500 rounded-2xl flex items-center justify-center shadow-[0_8px_25px_rgb(56,189,248,0.4)] mb-5">
+            <div className="w-14 h-14 bg-gradient-to-br from-indigo-400 to-indigo-500 rounded-2xl flex items-center justify-center shadow-[0_8px_25px_rgb(95,64,242,0.35)] mb-5">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="white" className="w-8 h-8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
               </svg>
@@ -107,7 +107,7 @@ export default function RegisterPage() {
             <div>
               <label className="block text-[13px] font-bold text-slate-700 mb-1.5">Nom complet</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-500 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                   </svg>
@@ -117,7 +117,7 @@ export default function RegisterPage() {
                   value={fullName} 
                   onChange={e => setFullName(e.target.value)} 
                   required 
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
                   placeholder="Nom et prénom"
                 />
               </div>
@@ -127,7 +127,7 @@ export default function RegisterPage() {
             <div>
               <label className="block text-[13px] font-bold text-slate-700 mb-1.5">Adresse Email</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-500 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                   </svg>
@@ -137,7 +137,7 @@ export default function RegisterPage() {
                   value={email} 
                   onChange={e => setEmail(e.target.value)} 
                   required 
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
                   placeholder="exemple@test.tn"
                 />
               </div>
@@ -147,7 +147,7 @@ export default function RegisterPage() {
             <div>
               <label className="block text-[13px] font-bold text-slate-700 mb-1.5">Mot de passe</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-500 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                   </svg>
@@ -157,13 +157,13 @@ export default function RegisterPage() {
                   value={password} 
                   onChange={e => setPassword(e.target.value)} 
                   required 
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-12 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-sky-500/10 focus:border-sky-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-12 pr-12 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm" 
                   placeholder="8 caractères minimum"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-sky-600 transition-colors focus:outline-none"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-indigo-600 transition-colors focus:outline-none"
                 >
                   {showPassword ? (
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
@@ -183,7 +183,7 @@ export default function RegisterPage() {
             <div>
               <label className="block text-[13px] font-bold text-slate-700 mb-1.5">Confirmer le mot de passe</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-sky-500 transition-colors">
+                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                   </svg>
@@ -193,10 +193,10 @@ export default function RegisterPage() {
                   value={confirmPassword} 
                   onChange={e => setConfirmPassword(e.target.value)} 
                   required 
-                  className={`w-full bg-white border rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-sky-500/10 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm ${
+                  className={`w-full bg-white border rounded-xl pl-12 pr-4 py-3.5 text-slate-800 font-medium focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all placeholder:font-normal placeholder:text-slate-400 shadow-sm text-sm ${
                     confirmPassword && password !== confirmPassword 
                       ? 'border-red-300 focus:border-red-500' 
-                      : 'border-slate-200 focus:border-sky-500'
+                      : 'border-slate-200 focus:border-indigo-500'
                   }`}
                   placeholder="Répétez le mot de passe"
                 />
@@ -206,7 +206,7 @@ export default function RegisterPage() {
             <button 
               type="submit" 
               disabled={isRegistering}
-              className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold text-[15px] hover:bg-slate-800 transition-all shadow-[0_8px_20px_rgb(15,23,42,0.2)] hover:shadow-[0_10px_25px_rgb(15,23,42,0.3)] flex justify-center items-center gap-2 group disabled:opacity-70 mt-6"
+              className="sc-btn-primary w-full py-4 rounded-xl font-bold text-[15px] flex justify-center items-center gap-2 group disabled:opacity-70 mt-6"
             >
               {isRegistering ? (
                 <span className="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"></span>

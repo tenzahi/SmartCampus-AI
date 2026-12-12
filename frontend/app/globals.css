@@ -1,26 +1,233 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   SmartCampus AI — thème « violet élégant »
+   - fond lavande très clair, cartes blanches arrondies
+   - barre latérale violet foncé, bandeaux en dégradé
+   ========================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f5fd;
+  --foreground: #1c1838;
+
+  --brand-700: #3f2bc4;
+  --brand-600: #5136ea;
+  --brand-500: #6d4cff;
+  --brand-400: #8b6dff;
+  --brand-300: #b4a2ff;
+
+  --sidebar-from: #120f33;
+  --sidebar-via: #1d1650;
+  --sidebar-to: #2a1d6e;
+
+  --surface-border: #ebe8fa;
+  --surface-shadow: 0 12px 32px -18px rgba(63, 43, 196, 0.28);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* La couleur « indigo » de Tailwind devient la couleur de la marque :
+   toutes les pages qui l'utilisent prennent le nouveau violet. */
+@theme {
+  --color-indigo-50: #f4f2ff;
+  --color-indigo-100: #e9e5ff;
+  --color-indigo-200: #d5ccff;
+  --color-indigo-300: #b6a6ff;
+  --color-indigo-400: #957bff;
+  --color-indigo-500: #7a5cff;
+  --color-indigo-600: #5f40f2;
+  --color-indigo-700: #4f31d6;
+  --color-indigo-800: #4028ad;
+  --color-indigo-900: #33238a;
+  --color-indigo-950: #1f1554;
+
+  /* Le « bleu » est rapproché du violet pour que tout le site soit cohérent. */
+  --color-blue-50: #f1f3ff;
+  --color-blue-100: #e4e7ff;
+  --color-blue-200: #cdd2ff;
+  --color-blue-300: #aab2ff;
+  --color-blue-400: #868ffd;
+  --color-blue-500: #676ff7;
+  --color-blue-600: #5052ea;
+  --color-blue-700: #4342cf;
+  --color-blue-800: #3736a8;
+  --color-blue-900: #2e2f84;
+  --color-blue-950: #1c1c50;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: #ddd5ff;
+  color: #1f1554;
+}
+
+/* -------------------------------------------------------------------------
+   Fonds d'espace
+   ------------------------------------------------------------------------- */
+.candidate-shell,
+.workspace-shell {
+  background:
+    radial-gradient(1100px 520px at 100% -10%, rgba(139, 109, 255, 0.12), transparent 60%),
+    radial-gradient(800px 420px at -10% 110%, rgba(56, 189, 248, 0.08), transparent 60%),
+    var(--background);
+}
+
+/* -------------------------------------------------------------------------
+   Barre latérale violet foncé
+   ------------------------------------------------------------------------- */
+/* Pas de "position" ici : la barre garde le "sticky" (ordinateur) ou
+   l'"absolute" (mobile) donné par ses classes Tailwind. */
+.sc-sidebar {
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sidebar-from) 0%, var(--sidebar-via) 55%, var(--sidebar-to) 100%);
+  color: #fff;
+}
+
+.sc-sidebar::after {
+  /* vague lumineuse en bas, comme sur la maquette */
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: auto -40% -18% -40%;
+  height: 46%;
+  background:
+    radial-gradient(60% 60% at 30% 70%, rgba(139, 92, 246, 0.55), transparent 70%),
+    radial-gradient(50% 50% at 75% 80%, rgba(99, 102, 241, 0.35), transparent 70%);
+  filter: blur(18px);
+  opacity: 0.85;
+}
+
+.sc-sidebar > * {
+  position: relative;
+  z-index: 1;
+}
+
+.sc-nav-active {
+  background: linear-gradient(135deg, #6d4cff 0%, #8b5cf6 100%);
+  color: #fff;
+  box-shadow: 0 10px 24px -10px rgba(109, 76, 255, 0.9);
+}
+
+/* -------------------------------------------------------------------------
+   Surfaces, boutons, badges
+   ------------------------------------------------------------------------- */
+.sc-card {
+  border-radius: 1.25rem;
+  border: 1px solid var(--surface-border);
+  background: #fff;
+  box-shadow: var(--surface-shadow);
+}
+
+.sc-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  color: #fff;
+  background:
+    radial-gradient(900px 340px at 85% 0%, rgba(196, 181, 253, 0.45), transparent 60%),
+    linear-gradient(120deg, #23185f 0%, #3f2bc4 38%, #6d4cff 70%, #a78bfa 100%);
+  box-shadow: 0 24px 48px -24px rgba(63, 43, 196, 0.65);
+}
+
+.sc-glass {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.candidate-primary-button,
+.sc-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #5136ea 0%, #7a5cff 60%, #8b5cf6 100%);
+  box-shadow: 0 12px 24px -12px rgba(81, 54, 234, 0.75);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.candidate-primary-button:hover,
+.sc-btn-primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 16px 28px -12px rgba(81, 54, 234, 0.85);
+  transform: translateY(-1px);
+}
+
+.candidate-primary-button:disabled,
+.sc-btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
+.candidate-secondary-button,
+.sc-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #3f2bc4;
+  background: #fff;
+  border: 1px solid #e2dcff;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.candidate-secondary-button:hover,
+.sc-btn-secondary:hover {
+  background: #f4f2ff;
+  border-color: #cfc4ff;
+}
+
+.sc-btn-light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #3f2bc4;
+  background: #fff;
+  box-shadow: 0 10px 24px -12px rgba(15, 10, 60, 0.55);
+  transition: transform 0.15s ease;
+}
+
+.sc-btn-light:hover {
+  transform: translateY(-1px);
+}
+
+/* Petite animation douce pour les illustrations */
+@keyframes sc-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.sc-float {
+  animation: sc-float 6s ease-in-out infinite;
+}
+
+.sc-float-delayed {
+  animation: sc-float 7s ease-in-out 1.2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-float,
+  .sc-float-delayed {
+    animation: none;
+  }
 }

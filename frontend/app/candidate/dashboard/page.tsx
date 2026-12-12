@@ -6,11 +6,16 @@ import { useEffect, useState } from "react";
 import CandidatePage from "@/components/CandidatePage";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
 import { useAuth } from "@/lib/AuthContext";
+import { CalendarDays, ClipboardList, GraduationCap, MessageCircle, MessagesSquare, Sparkles } from "lucide-react";
+import { HeroBanner, StatTile } from "@/components/ui/Showcase";
 import {
   ApiError,
   CandidateConversation,
   getGuestSession,
   getMyConversations,
+  listCandidateAppointments,
+  listEquivalenceRequests,
+  listMyPreinscriptions,
 } from "@/lib/api";
 import { claimGuestSessionForCandidate } from "@/lib/guestSession";
 
@@ -43,6 +48,33 @@ export default function CandidateDashboardPage() {
   const [listOwnerToken, setListOwnerToken] = useState<string | null>(null);
   const [claimState, setClaimState] = useState<ClaimState>("checking");
   const [claimError, setClaimError] = useState("");
+  const [counters, setCounters] = useState<{
+    appointments: number | null;
+    preinscriptions: number | null;
+    equivalences: number | null;
+  }>({ appointments: null, preinscriptions: null, equivalences: null });
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    const count = (result: PromiseSettledResult<unknown>) =>
+      result.status === "fulfilled" && Array.isArray(result.value) ? result.value.length : null;
+    Promise.allSettled([
+      listCandidateAppointments(token),
+      listMyPreinscriptions(token),
+      listEquivalenceRequests(token),
+    ]).then(([appointments, preinscriptions, equivalences]) => {
+      if (!active) return;
+      setCounters({
+        appointments: count(appointments),
+        preinscriptions: count(preinscriptions),
+        equivalences: count(equivalences),
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   useEffect(() => {
     let active = true;
@@ -193,202 +225,181 @@ export default function CandidateDashboardPage() {
     <CandidatePage
       title="Espace candidat"
       description="Retrouvez vos conversations et accédez aux services disponibles."
+      showHeader={false}
     >
       <div className="space-y-7">
 
-        {/* Welcome banner - Soft Premium Design */}
-        <section className="relative mb-6 overflow-hidden rounded-2xl border border-blue-100/80 bg-gradient-to-r from-[#EEF4FF] via-[#F1F2FF] to-[#F5F0FF] px-6 py-6 shadow-sm sm:px-8 sm:py-7">
+        {/* Bandeau d'accueil */}
+        <HeroBanner
+          eyebrow="Bienvenue sur SmartCampus AI"
+          title="Votre assistant intelligent"
+          highlight="pour la vie universitaire"
+          description="Informations, pré-inscription, équivalence, rendez-vous et entretien : tout est réuni dans une seule plateforme."
+          actions={
+            <>
+              <Link href="/candidate/chat" className="sc-btn-light rounded-full px-5 py-2.5 text-sm font-semibold">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                Discuter avec l’assistant IA
+              </Link>
+              <a href="#services" className="sc-glass inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Découvrir les services
+              </a>
+            </>
+          }
+        />
 
-          <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-indigo-200/20 blur-3xl" />
-
-          <div className="relative flex items-center justify-between gap-5">
-
-            <div className="max-w-2xl">
-
-              <span className="inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-white/70 px-3 py-1 text-[10px] font-semibold tracking-wider text-blue-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-                SMARTCAMPUS AI
-              </span>
-
-              <h1 className="mt-3 text-xl font-semibold tracking-tight text-[#243B70] sm:text-2xl">
-                Bienvenue dans votre espace candidat
-              </h1>
-
-              <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
-                Retrouvez vos échanges, poursuivez vos conversations et
-                accédez facilement à vos services académiques.
-              </p>
-
-            </div>
-
-            <div className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white bg-white/80 text-indigo-600 shadow-sm sm:flex">
-              <WorkspaceIcon name="assistant" className="h-7 w-7" />
-            </div>
-
-          </div>
+        {/* Chiffres clés */}
+        <section aria-label="Votre activité" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile
+            tone="violet"
+            icon={<MessagesSquare className="h-6 w-6" />}
+            value={currentListLoading || currentListError ? "—" : currentConversations.length}
+            label="Conversations"
+          />
+          <StatTile
+            tone="blue"
+            icon={<CalendarDays className="h-6 w-6" />}
+            value={counters.appointments ?? "—"}
+            label="Rendez-vous"
+          />
+          <StatTile
+            tone="green"
+            icon={<ClipboardList className="h-6 w-6" />}
+            value={counters.preinscriptions ?? "—"}
+            label="Pré-inscriptions"
+          />
+          <StatTile
+            tone="orange"
+            icon={<GraduationCap className="h-6 w-6" />}
+            value={counters.equivalences ?? "—"}
+            label="Équivalences"
+          />
         </section>
 
-        {/* Main overview cards */}
-        <section className="grid gap-5 lg:grid-cols-2">
-
-          {/* Conversations statistic */}
-          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md sm:p-7">
-            <div className="flex items-center justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                <WorkspaceIcon name="conversations" />
-              </div>
-
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700">
-                Votre activité
-              </span>
-            </div>
-
-            <p className="mt-6 text-sm font-medium text-slate-500">
-              Conversations enregistrées
-            </p>
-
-            {currentListLoading ? (
-              <p className="mt-2 text-sm text-slate-500" role="status">
-                Chargement…
-              </p>
-            ) : currentListError ? (
-              <p className="mt-2 text-sm text-rose-700" role="alert">
-                {currentListError}
-              </p>
-            ) : (
-              <p className="mt-1 text-4xl font-semibold tracking-tight text-slate-900">
-                {currentConversations.length}
-              </p>
-            )}
-
-            <Link
-              href="/candidate/conversations"
-              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-indigo-700"
-            >
-              Consulter l’historique
-              <span aria-hidden="true">→</span>
-            </Link>
-          </article>
-
-          {/* Assistant card */}
-          <article className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/80 to-indigo-50/70 p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-md sm:p-7">
-            <div className="flex items-center justify-between">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm">
-                <WorkspaceIcon name="assistant" />
-              </div>
-
-              <span className="rounded-full border border-blue-100 bg-white/80 px-3 py-1 text-xs font-medium text-blue-700">
-                Assistant IA
-              </span>
-            </div>
-
-            <h2 className="mt-6 text-lg font-semibold text-slate-900">
-              Assistant d’orientation
-            </h2>
-
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
-              Posez vos questions et retrouvez vos échanges enregistrés.
-              Votre assistant vous accompagne dans votre parcours.
-            </p>
-
-            <Link
-              href="/candidate/chat"
-              className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 transition hover:text-indigo-700"
-            >
-              Ouvrir l’assistant
-              <span aria-hidden="true">→</span>
-            </Link>
-          </article>
-        </section>
-
-        {/* Recent conversations */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-6 py-5 sm:flex-row sm:items-center sm:px-7">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          {/* Conversations récentes */}
+          <section className="sc-card overflow-hidden">
+            <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[#1c1838]">
+                <MessagesSquare className="h-5 w-5 text-indigo-600" aria-hidden="true" />
                 Conversations récentes
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Retrouvez facilement vos derniers échanges.
-              </p>
+              <Link
+                href="/candidate/conversations"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-800"
+              >
+                Tout afficher →
+              </Link>
             </div>
 
-            <Link
-              href="/candidate/conversations"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-indigo-700"
-            >
-              Tout afficher →
-            </Link>
-          </div>
-
-          <div className="px-6 py-2 sm:px-7">
-            {currentListLoading ? (
-              <p className="py-6 text-sm text-slate-500" role="status">
-                Chargement de votre historique…
-              </p>
-            ) : currentListError ? (
-              <p className="py-6 text-sm text-rose-700" role="alert">
-                {currentListError}
-              </p>
-            ) : currentConversations.length === 0 ? (
-              <div className="py-10 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400">
-                  <WorkspaceIcon name="conversations" />
-                </div>
-                <h3 className="mt-4 text-sm font-semibold text-slate-800">
-                  Aucune conversation pour le moment
-                </h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Vos prochaines conversations apparaîtront ici.
+            <div className="px-6 pb-4">
+              {currentListLoading ? (
+                <p className="py-6 text-sm text-slate-500" role="status">
+                  Chargement de votre historique…
                 </p>
-                <Link
-                  href="/candidate/chat"
-                  className="mt-4 inline-flex text-sm font-semibold text-blue-700 hover:text-indigo-700"
-                >
-                  Commencer une conversation →
-                </Link>
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100">
-                {currentConversations.slice(0, 3).map((conversation) => (
-                  <li
-                    key={conversation.id}
-                    className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+              ) : currentListError ? (
+                <p className="py-6 text-sm text-rose-700" role="alert">
+                  {currentListError}
+                </p>
+              ) : currentConversations.length === 0 ? (
+                <div className="py-8 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500">
+                    <WorkspaceIcon name="conversations" />
+                  </div>
+                  <h3 className="mt-4 text-sm font-semibold text-slate-800">
+                    Aucune conversation pour le moment
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Vos prochaines conversations apparaîtront ici.
+                  </p>
+                  <Link
+                    href="/candidate/chat"
+                    className="mt-4 inline-flex text-sm font-semibold text-indigo-600 hover:text-indigo-800"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                        <WorkspaceIcon name="conversations" />
-                      </div>
-
-                      <div className="min-w-0">
-                        <Link
-                          href={`/candidate/conversations/${encodeURIComponent(conversation.id)}`}
-                          className="block truncate text-sm font-semibold text-slate-800 transition hover:text-blue-700"
-                        >
-                          {conversation.title || "Conversation sans titre"}
-                        </Link>
-                        <p className="mt-1 text-xs text-slate-400">
-                          Conversation enregistrée
-                        </p>
-                      </div>
-                    </div>
-
-                    <time
-                      dateTime={conversation.updated_at}
-                      className="shrink-0 text-xs text-slate-500 sm:text-right"
+                    Commencer une conversation →
+                  </Link>
+                </div>
+              ) : (
+                <ul className="divide-y divide-[#f0eefb]">
+                  {currentConversations.slice(0, 4).map((conversation, index) => (
+                    <li
+                      key={conversation.id}
+                      className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      Mise à jour le {formatDate(conversation.updated_at)}
-                    </time>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                            ["bg-violet-50 text-violet-600", "bg-fuchsia-50 text-fuchsia-600", "bg-orange-50 text-orange-500", "bg-sky-50 text-sky-600"][index % 4]
+                          }`}
+                        >
+                          <WorkspaceIcon name="conversations" className="h-[18px] w-[18px]" />
+                        </div>
+                        <div className="min-w-0">
+                          <Link
+                            href={`/candidate/conversations/${encodeURIComponent(conversation.id)}`}
+                            className="block truncate text-sm font-semibold text-slate-800 transition hover:text-indigo-700"
+                          >
+                            {conversation.title || "Conversation sans titre"}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-slate-400">Conversation enregistrée</p>
+                        </div>
+                      </div>
+                      <time dateTime={conversation.updated_at} className="shrink-0 text-xs text-slate-500 sm:text-right">
+                        {formatDate(conversation.updated_at)}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* Carte de l'assistant */}
+          <section className="sc-card relative overflow-hidden bg-gradient-to-br from-white via-white to-indigo-50 p-6">
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-violet-200/50 blur-3xl" />
+            <div className="relative">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[#1c1838]">
+                <Sparkles className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+                Assistant IA SmartCampus
+              </h2>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-slate-500">
+                Posez vos questions et obtenez des réponses instantanées, fiables et
+                personnalisées, basées sur les documents officiels.
+              </p>
+              <Link href="/candidate/chat" className="sc-btn-primary mt-5 rounded-full px-5 py-2.5 text-sm font-semibold">
+                Ouvrir l’assistant
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </section>
+        </div>
+
+        {/* Services */}
+        <section id="services" aria-label="Services" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { href: "/candidate/pre-registration", title: "Pré-inscription", text: "Déposez votre dossier en quelques étapes.", icon: "clipboard" as const, tone: "bg-emerald-50 text-emerald-600" },
+            { href: "/candidate/interview", title: "QCM et entretien", text: "Évaluez vos compétences avant l’entretien.", icon: "quiz" as const, tone: "bg-violet-50 text-violet-600" },
+            { href: "/candidate/appointments", title: "Rendez-vous", text: "Réservez un créneau avec un responsable.", icon: "calendar" as const, tone: "bg-sky-50 text-sky-600" },
+            { href: "/candidate/equivalence", title: "Équivalence", text: "Comparez votre parcours avec nos programmes.", icon: "school" as const, tone: "bg-orange-50 text-orange-500" },
+          ].map((service) => (
+            <Link
+              key={service.href}
+              href={service.href}
+              className="sc-card group p-5 transition duration-300 hover:-translate-y-0.5 hover:border-indigo-200"
+            >
+              <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${service.tone}`}>
+                <WorkspaceIcon name={service.icon} />
+              </span>
+              <h3 className="mt-4 text-sm font-semibold text-[#1c1838] group-hover:text-indigo-700">{service.title}</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-500">{service.text}</p>
+            </Link>
+          ))}
         </section>
 
         {/* Visitor session */}
         {claimState !== "checking" && claimState !== "none" && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <section className="sc-card overflow-hidden">
             {claimState === "needs-consent" && (
               <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
                 <div className="flex items-start gap-4">

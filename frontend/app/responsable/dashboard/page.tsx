@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, Calendar, CheckCircle2, Clock, Users } from "lucide-react";
 import ResponsablePage from "@/components/ResponsablePage";
+import { HeroBanner } from "@/components/ui/Showcase";
 import { SectionCard, StatCard, StatusBadge } from "@/components/ui/ResponsableUI";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -78,7 +79,24 @@ export default function ResponsableDashboardPage() {
     <ResponsablePage
       title="Tableau de bord — Responsable"
       subtitle="Vue d'ensemble de vos créneaux, rendez-vous et entretiens"
+      showHeader={false}
     >
+      <HeroBanner
+        eyebrow="Espace Responsable NAU"
+        title="Pilotez les admissions"
+        highlight="en un coup d’œil"
+        description="Créneaux, rendez-vous, dossiers des candidats, équivalences et entretiens : tout votre suivi au même endroit."
+        actions={
+          <>
+            <Link href="/responsable/candidates" className="sc-btn-light rounded-full px-5 py-2.5 text-sm font-semibold">
+              Voir les candidats
+            </Link>
+            <Link href="/responsable/appointments" className="sc-glass inline-flex items-center rounded-full px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/25">
+              Gérer les rendez-vous
+            </Link>
+          </>
+        }
+      />
       {error && (
         <div
           role="alert"
@@ -92,25 +110,25 @@ export default function ResponsableDashboardPage() {
         <StatCard
           label="Total créneaux"
           value={loading || error ? "—" : total}
-          icon={<Calendar className="h-4 w-4" />}
+          icon={<Calendar className="h-6 w-6" />}
           accent="indigo"
         />
         <StatCard
           label="Entretiens à venir"
           value={loading || error ? "—" : upcoming}
-          icon={<Clock className="h-4 w-4" />}
+          icon={<Clock className="h-6 w-6" />}
           accent="amber"
         />
         <StatCard
           label="Créneaux disponibles"
           value={loading || error ? "—" : available}
-          icon={<Users className="h-4 w-4" />}
+          icon={<Users className="h-6 w-6" />}
           accent="emerald"
         />
         <StatCard
           label="Créneaux passés"
           value={loading || error ? "—" : past}
-          icon={<CheckCircle2 className="h-4 w-4" />}
+          icon={<CheckCircle2 className="h-6 w-6" />}
           accent="slate"
         />
       </div>

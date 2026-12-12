@@ -62,44 +62,56 @@ export default function InterviewPage() {
   };
 
   return (
-    <CandidatePage title="Entretien" description="Commencez votre entretien d'évaluation">
-      <div className="max-w-2xl mx-auto space-y-8">
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
-          <div className="text-center space-y-6">
-            <div className="flex justify-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-8 h-8">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-            </div>
-
+    <CandidatePage
+      title="QCM et entretien"
+      description="Évaluez vos compétences avant votre entretien avec un responsable."
+    >
+      <div className="mx-auto max-w-5xl space-y-6">
+        <section className="sc-hero px-6 py-8 sm:px-10">
+          <div className="relative grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
             <div>
-              <h2 className="text-2xl font-semibold text-slate-900 mb-4">
+              <span className="sc-glass inline-flex rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide">
                 Entretien d&apos;évaluation
+              </span>
+              <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+                Prêt pour votre entretien intelligent ?
               </h2>
-              <p className="text-slate-600 leading-6">
-                Vous allez participer à un entretien structuré composé de questions d&apos;évaluation.
-                Prenez le temps de bien répondre à chaque question.
-                Vous ne pourrez pas passer une question sans y répondre.
+              <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100/90">
+                Vous allez répondre à une série de questions d&apos;évaluation. Prenez le temps de
+                bien répondre à chaque question : vous ne pourrez pas passer une question sans y répondre.
               </p>
             </div>
-
-            {error && (
-              <div className="bg-rose-50 text-rose-700 p-4 rounded-xl border border-rose-100">
-                <p className="text-sm font-medium">{error}</p>
-              </div>
-            )}
-
             <button
               onClick={startInterview}
               disabled={starting}
-              className="candidate-primary-button rounded-xl px-8 py-4 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              className="sc-btn-light rounded-full px-7 py-3.5 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {starting ? "Démarrage..." : "Commencer l'entretien"}
             </button>
           </div>
-        </div>
+        </section>
+
+        {error && (
+          <div role="alert" className="rounded-2xl border border-rose-100 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+            {error}
+          </div>
+        )}
+
+        <section className="grid gap-4 sm:grid-cols-3" aria-label="Déroulement">
+          {[
+            { n: "1", t: "Questions", d: "Des questions adaptées : QCM, réponses courtes ou libres.", c: "bg-violet-100 text-violet-700" },
+            { n: "2", t: "Vos réponses", d: "Votre progression est enregistrée à chaque réponse.", c: "bg-sky-100 text-sky-700" },
+            { n: "3", t: "Rapport", d: "Un responsable évalue vos réponses et un rapport de compétences est généré.", c: "bg-emerald-100 text-emerald-700" },
+          ].map((step) => (
+            <div key={step.n} className="sc-card p-5">
+              <span className={`flex h-10 w-10 items-center justify-center rounded-2xl text-sm font-bold ${step.c}`}>
+                {step.n}
+              </span>
+              <h3 className="mt-4 text-sm font-semibold text-[#1c1838]">{step.t}</h3>
+              <p className="mt-1 text-sm leading-6 text-slate-500">{step.d}</p>
+            </div>
+          ))}
+        </section>
       </div>
     </CandidatePage>
   );

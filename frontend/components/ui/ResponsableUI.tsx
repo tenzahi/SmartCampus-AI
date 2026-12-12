@@ -11,29 +11,32 @@ export function StatCard({
   icon: ReactNode;
   accent?: "indigo" | "amber" | "emerald" | "slate";
 }) {
-  const accentClasses: Record<string, string> = {
-    indigo: "bg-indigo-50 text-indigo-600",
-    amber: "bg-amber-50 text-amber-600",
-    emerald: "bg-emerald-50 text-emerald-600",
-    slate: "bg-slate-100 text-slate-600",
+  const accentClasses: Record<string, { tile: string; wave: string }> = {
+    indigo: { tile: "bg-violet-100 text-violet-700", wave: "from-violet-200/70" },
+    amber: { tile: "bg-orange-100 text-orange-600", wave: "from-orange-200/70" },
+    emerald: { tile: "bg-emerald-100 text-emerald-700", wave: "from-emerald-200/70" },
+    slate: { tile: "bg-sky-100 text-sky-700", wave: "from-sky-200/70" },
   };
+  const tone = accentClasses[accent];
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-          {label}
-        </span>
+    <div className="sc-card relative overflow-hidden p-5 transition duration-300 hover:-translate-y-0.5">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -bottom-10 -right-6 h-24 w-40 rounded-full bg-gradient-to-l ${tone.wave} to-transparent blur-2xl`}
+      />
+      <div className="relative flex items-center gap-4">
         <div
           aria-hidden="true"
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${accentClasses[accent]}`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tone.tile}`}
         >
           {icon}
         </div>
+        <div className="min-w-0">
+          <p className="text-2xl font-bold tracking-tight text-[#1c1838]">{value}</p>
+          <span className="block truncate text-sm text-slate-500">{label}</span>
+        </div>
       </div>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-[#172033]">
-        {value}
-      </p>
     </div>
   );
 }
@@ -50,12 +53,12 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <section className="sc-card min-w-0 p-5 sm:p-6">
       {(title || action) && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             {title && (
-              <h2 className="text-base font-semibold text-[#172033]">
+              <h2 className="text-base font-semibold text-[#1c1838]">
                 {title}
               </h2>
             )}

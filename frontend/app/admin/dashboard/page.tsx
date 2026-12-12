@@ -5,10 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { AdminUser, listAdminUsers } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
+import { HeroBanner } from "@/components/ui/Showcase";
 import {
   AdminEmptyState,
   AdminNotice,
-  AdminPageHeader,
   AdminPanel,
   AdminSkeleton,
   AdminStatCard,
@@ -56,17 +56,17 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-7">
-      <AdminPageHeader
-        title="Tableau de bord"
-        description={`Bonjour, ${firstName}. Voici l’essentiel sur les comptes de votre plateforme.`}
-        action={(
-          <Link href="/admin/users" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/15 transition hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+      <HeroBanner
+        eyebrow="Administration"
+        title={`Bonjour, ${firstName}`}
+        description="Voici l’essentiel sur les comptes, les rôles et l’activité de votre plateforme."
+        actions={
+          <Link href="/admin/users" className="sc-btn-light rounded-full px-5 py-2.5 text-sm font-semibold">
             <span aria-hidden="true">+</span>
             Gérer les utilisateurs
           </Link>
-        )}
+        }
       />
-
       {error && (
         <AdminNotice tone="error">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -1,5 +1,6 @@
 "use client";
 
+import PageHeader from "@/components/PageHeader";
 import RoleGuard from "@/components/RoleGuard";
 import WorkspaceLayout from "@/components/WorkspaceLayout";
 
@@ -7,21 +8,20 @@ export default function ResponsablePage({
   title,
   subtitle,
   children,
+  showHeader = true,
 }: {
   title: string;
   subtitle?: string;
   children: React.ReactNode;
+  showHeader?: boolean;
 }) {
   return (
     <RoleGuard allowedRoles={["responsable_nau"]}>
       <WorkspaceLayout role="responsable_nau">
-        <div className="mb-6 min-w-0">
-          <h1 className="text-2xl font-bold leading-tight text-[#172033] sm:text-3xl">{title}</h1>
-          {subtitle && (
-            <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
-          )}
+        <div className="mx-auto w-full max-w-[1280px]">
+          {showHeader && <PageHeader title={title} description={subtitle} />}
+          {children}
         </div>
-        {children}
       </WorkspaceLayout>
     </RoleGuard>
   );

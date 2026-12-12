@@ -45,12 +45,12 @@ export function AdminPageHeader({
   return (
     <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-start gap-4">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-100 bg-white text-indigo-700 shadow-sm">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-300/50">
           <WorkspaceIcon name={icon} className="h-5 w-5" />
         </span>
         <div className="min-w-0">
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-indigo-700">Administration</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-[#1c1838] sm:text-3xl">{title}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{description}</p>
         </div>
       </div>
@@ -73,7 +73,7 @@ export function AdminPanel({
   className?: string;
 }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] ${className}`}>
+    <section className={`sc-card ${className}`}>
       {(title || description || action) && (
         <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-start sm:justify-between sm:px-6">
           <div>
@@ -102,10 +102,10 @@ export function AdminStatCard({
   tone?: AdminTone;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md hover:shadow-slate-950/[0.06]">
+    <article className="sc-card p-5 transition duration-200 hover:-translate-y-0.5">
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium leading-5 text-slate-600 sm:text-sm">{label}</p>
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${toneStyles[tone].icon}`}>
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneStyles[tone].icon}`}>
           <WorkspaceIcon name={icon} className="h-4 w-4" />
         </span>
       </div>
