@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { CornerDownLeft, Search } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
 import type { WorkspaceIconName } from "@/components/WorkspaceIcon";
@@ -92,181 +92,139 @@ function normalize(value: string) {
 }
 
 /* -------------------------------------------------------------------------
-   Liens de navigation (barre latérale foncée)
+   Barre flottante : liens + pastille lumineuse qui glisse vers la page active.
+   La pastille se souvient de la page précédente (sessionStorage) pour glisser
+   aussi quand la page entière est recréée.
    ------------------------------------------------------------------------- */
-function NavigationLinks({
+function RailNavigation({
+  role,
   items,
   pathname,
-  compact,
   onNavigate,
 }: {
+  role: WorkspaceRole;
   items: NavigationItem[];
   pathname: string;
-  compact: boolean;
   onNavigate?: () => void;
 }) {
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const activeIndex = items.findIndex((item) => isCurrentPath(pathname, item.href));
+
+  useLayoutEffect(() => {
+    const pill = pillRef.current;
+    if (!pill || activeIndex < 0) return;
+
+    const key = `sc-rail-${role}`;
+    let previous = -1;
+    try {
+      previous = Number(window.sessionStorage.getItem(key) ?? -1);
+      window.sessionStorage.setItem(key, String(activeIndex));
+    } catch {
+      // stockage indisponible : la pastille apparaît simplement à sa place
+    }
+
+    if (previous >= 0 && previous < items.length && previous !== activeIndex) {
+      pill.style.transition = "none";
+      pill.style.setProperty("--i", String(previous));
+      void pill.getBoundingClientRect();
+      pill.style.transition = "";
+      pill.style.setProperty("--i", String(activeIndex));
+    }
+  }, [activeIndex, items.length, role]);
+
   return (
     <nav aria-label="Navigation de l’espace">
-      <ul className="space-y-1">
-        {items.map((item) => {
-          const active = isCurrentPath(pathname, item.href);
-
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                onClick={onNavigate}
-                title={compact ? item.label : undefined}
-                className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 ${
-                  active
-                    ? "sc-nav-active"
-                    : "text-violet-100/70 hover:bg-white/10 hover:text-white"
-                } ${compact ? "justify-center" : ""}`}
-              >
-                <WorkspaceIcon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
-                <span className={compact ? "lg:sr-only" : "truncate"}>{item.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="relative">
+        <span
+          ref={pillRef}
+          aria-hidden="true"
+          className="sc-rail-pill"
+          style={{ "--i": Math.max(activeIndex, 0), opacity: activeIndex < 0 ? 0 : 1 } as React.CSSProperties}
+        />
+        <ul className="space-y-1.5">
+          {items.map((item) => {
+            const active = isCurrentPath(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={onNavigate}
+                  className="sc-rail-link"
+                >
+                  <span className="flex w-12 shrink-0 justify-center">
+                    <WorkspaceIcon name={item.icon} className="h-[19px] w-[19px]" />
+                  </span>
+                  <span className="sc-rail-label truncate pr-3 text-sm font-medium">{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }
 
-function ActiveNavigation(props: {
-  items: NavigationItem[];
-  compact: boolean;
-  onNavigate?: () => void;
-}) {
-  return <NavigationLinks {...props} pathname={usePathname()} />;
-}
-
-function CurrentPageTitle({ items }: { items: NavigationItem[] }) {
-  const pathname = usePathname();
-  return <>{items.find((item) => isCurrentPath(pathname, item.href))?.label ?? "Mon espace"}</>;
-}
-
-function WorkspaceSidebar({
+function Rail({
   role,
-  compact = false,
+  pathname,
   mobile = false,
   onClose,
-  onToggle,
-  userName,
 }: {
   role: WorkspaceRole;
-  compact?: boolean;
+  pathname: string;
   mobile?: boolean;
   onClose?: () => void;
-  onToggle?: () => void;
-  userName?: string;
 }) {
   const workspace = workspaces[role];
-  const labelsHidden = compact && !mobile;
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-3 py-5">
-      {/* Logo */}
-      <div
-        className={`mb-8 flex items-center ${
-          labelsHidden ? "flex-col justify-center gap-3" : "justify-between gap-3"
-        } px-1`}
-      >
+    <div className="flex max-h-full min-h-0 w-full flex-col py-2">
+      <div className="flex items-center justify-between gap-2 px-[14px] pb-4">
         <Link
           href={workspace.dashboardHref}
           onClick={onClose}
-          className={`flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 ${
-            labelsHidden ? "justify-center" : ""
-          }`}
+          className="flex min-w-0 items-center rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
         >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-400 via-indigo-500 to-indigo-700 text-white shadow-lg shadow-indigo-950/40">
-            <WorkspaceIcon name="school" className="h-5 w-5" />
+          <span className="sc-rail-logo flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white">
+            <WorkspaceIcon name="school" className="h-[22px] w-[22px]" />
           </span>
-          <span className={labelsHidden ? "lg:sr-only" : "min-w-0"}>
-            <span className="block truncate text-[15px] font-semibold tracking-tight text-white">
-              SmartCampus AI
-            </span>
-            <span className="mt-0.5 block truncate text-[11px] text-violet-200/70">
-              {workspace.tagline}
-            </span>
+          <span className="sc-rail-label min-w-0 pl-3">
+            <span className="block truncate text-[15px] font-semibold tracking-tight text-white">SmartCampus AI</span>
+            <span className="mt-0.5 block truncate text-[11px] text-violet-200/70">{workspace.tagline}</span>
           </span>
         </Link>
 
-        {mobile ? (
+        {mobile && (
           <button
             type="button"
             aria-label="Fermer la navigation"
             onClick={onClose}
-            className="rounded-lg p-2 text-violet-100/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
+            className="rounded-xl p-2 text-violet-100/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
           >
             <WorkspaceIcon name="close" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={compact ? "Développer la navigation" : "Réduire la navigation"}
-            title={compact ? "Développer la navigation" : "Réduire la navigation"}
-            onClick={onToggle}
-            className="hidden rounded-lg p-2 text-violet-100/70 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 lg:block"
-          >
-            <WorkspaceIcon name={compact ? "collapse-right" : "collapse-left"} className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <p
-        className={`mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-violet-200/50 ${
-          labelsHidden ? "lg:sr-only" : ""
-        }`}
-      >
-        Menu
-      </p>
+      <div className="sc-rail-divider mx-[14px] mb-3" aria-hidden="true" />
 
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        <Suspense
-          fallback={
-            <NavigationLinks items={workspace.items} pathname="" compact={labelsHidden} onNavigate={onClose} />
-          }
-        >
-          <ActiveNavigation items={workspace.items} compact={labelsHidden} onNavigate={onClose} />
-        </Suspense>
-      </div>
-
-      {/* Carte de l'espace connecté */}
-      <div className="mt-4">
-        <div
-          className={`sc-glass flex items-center gap-3 rounded-2xl p-3 ${
-            labelsHidden ? "justify-center px-2" : ""
-          }`}
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-            <WorkspaceIcon name="shield" className="h-4 w-4" />
-          </span>
-          <span className={labelsHidden ? "lg:sr-only" : "min-w-0"}>
-            <span className="block truncate text-xs font-semibold text-white">
-              {role === "admin" ? userName || "Administrateur" : "Espace connecté"}
-            </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-violet-100/70">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              {role === "admin" ? "Administrateur" : "Accès selon votre rôle"}
-            </span>
-          </span>
-        </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-[14px] pb-1 [scrollbar-width:none]">
+        <RailNavigation role={role} items={workspace.items} pathname={pathname} onNavigate={onClose} />
       </div>
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------
-   Recherche rapide (Ctrl + K) : trouve une page du menu
+   Palette de recherche (Ctrl + K) : une fenêtre au centre de l'écran
    ------------------------------------------------------------------------- */
-function WorkspaceSearch({ items }: { items: NavigationItem[] }) {
+function CommandPalette({ items, onClose }: { items: NavigationItem[]; onClose: () => void }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
 
   const results = useMemo(() => {
     const q = normalize(query.trim());
@@ -274,87 +232,115 @@ function WorkspaceSearch({ items }: { items: NavigationItem[] }) {
     return items.filter((item) => normalize(`${item.label} ${item.keywords ?? ""}`).includes(q));
   }, [items, query]);
 
+  const current = Math.min(active, Math.max(results.length - 1, 0));
+
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        inputRef.current?.focus();
-        setOpen(true);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    inputRef.current?.focus();
   }, []);
 
   function go(href: string) {
-    setOpen(false);
-    setQuery("");
-    inputRef.current?.blur();
+    onClose();
     router.push(href);
   }
 
-  return (
-    <div className="relative hidden w-full max-w-md md:block">
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-      />
-      <input
-        ref={inputRef}
-        type="search"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && results[0]) go(results[0].href);
-          if (event.key === "Escape") {
-            setOpen(false);
-            inputRef.current?.blur();
-          }
-        }}
-        aria-label="Rechercher un service"
-        placeholder="Rechercher un service…"
-        className="h-10 w-full rounded-full border border-[#e7e3fb] bg-[#f8f7ff] pl-10 pr-16 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:ring-4 focus:ring-indigo-100"
-      />
-      <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-[#e3defb] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600">
-        Ctrl + K
-      </kbd>
+  function move(step: number) {
+    if (!results.length) return;
+    setActive((current + step + results.length) % results.length);
+  }
 
-      {open && (
-        <ul
-          role="listbox"
-          aria-label="Services"
-          className="absolute left-0 right-0 top-12 z-40 max-h-80 overflow-y-auto rounded-2xl border border-[#ebe8fa] bg-white p-1.5 shadow-xl shadow-indigo-950/10"
-        >
+  return (
+    <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[12vh]">
+      <button
+        type="button"
+        aria-label="Fermer la recherche"
+        tabIndex={-1}
+        onClick={onClose}
+        className="sc-palette-backdrop absolute inset-0 h-full w-full"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Recherche rapide"
+        className="sc-palette relative w-full max-w-xl overflow-hidden rounded-[28px]"
+      >
+        <div className="flex items-center gap-3 border-b border-[#ece9fb] px-5">
+          <Search aria-hidden="true" className="h-5 w-5 shrink-0 text-indigo-500" />
+          <input
+            ref={inputRef}
+            type="search"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="sc-palette-results"
+            aria-activedescendant={results[current] ? `sc-palette-${current}` : undefined}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                move(1);
+              }
+              if (event.key === "ArrowUp") {
+                event.preventDefault();
+                move(-1);
+              }
+              if (event.key === "Enter" && results[current]) go(results[current].href);
+              if (event.key === "Escape") onClose();
+            }}
+            aria-label="Rechercher une page"
+            placeholder="Où voulez-vous aller ?"
+            className="h-16 w-full bg-transparent text-base text-slate-800 outline-none placeholder:text-slate-400"
+          />
+          <kbd className="hidden shrink-0 rounded-lg border border-[#e3defb] bg-[#f8f7ff] px-2 py-1 text-[11px] font-medium text-slate-500 sm:block">
+            Échap
+          </kbd>
+        </div>
+
+        <ul id="sc-palette-results" role="listbox" aria-label="Pages" className="max-h-[52vh] overflow-y-auto p-2">
           {results.length === 0 ? (
-            <li className="px-3 py-2.5 text-sm text-slate-500">Aucun service trouvé.</li>
+            <li className="px-4 py-6 text-center text-sm text-slate-500">
+              Aucune page ne correspond. Essayez « rendez-vous » ou « assistant ».
+            </li>
           ) : (
-            results.map((item) => (
-              <li key={item.href} role="option" aria-selected={false}>
-                <button
-                  type="button"
+            results.map((item, index) => {
+              const selected = index === current;
+              return (
+                <li
+                  key={item.href}
+                  id={`sc-palette-${index}`}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseEnter={() => setActive(index)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => go(item.href)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"
+                  className={`flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-sm transition-colors ${
+                    selected ? "bg-indigo-50 text-indigo-800" : "text-slate-700"
+                  }`}
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                      selected ? "sc-rail-logo text-white" : "bg-[#f4f2ff] text-indigo-600"
+                    }`}
+                  >
                     <WorkspaceIcon name={item.icon} className="h-4 w-4" />
                   </span>
-                  {item.label}
-                </button>
-              </li>
-            ))
+                  <span className="flex-1 font-medium">{item.label}</span>
+                  {selected && <CornerDownLeft aria-hidden="true" className="h-4 w-4 text-indigo-400" />}
+                </li>
+              );
+            })
           )}
         </ul>
-      )}
+      </div>
     </div>
   );
 }
 
+/* -------------------------------------------------------------------------
+   Mise en page de l'espace : barre flottante + île en haut + fond aurora
+   ------------------------------------------------------------------------- */
 export default function WorkspaceLayout({
   role,
   children,
@@ -363,112 +349,152 @@ export default function WorkspaceLayout({
   children: React.ReactNode;
 }) {
   const { user, logout } = useAuth();
-  const [compact, setCompact] = useState(false);
+  const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
 
   const workspace = workspaces[role];
-  const isCandidate = role === "candidate";
+  const currentItem = workspace.items.find((item) => isCurrentPath(pathname, item.href));
 
   const displayName = user?.full_name?.trim() || user?.email || workspace.label;
   const initials = displayName.slice(0, 2).toLocaleUpperCase();
 
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 24);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
+  function closePalette() {
+    setPaletteOpen(false);
+    searchButtonRef.current?.focus();
+  }
+
   return (
-    <div
-      className={`min-h-screen ${isCandidate ? "candidate-shell" : "workspace-shell"} text-[#1c1838] lg:grid ${
-        compact ? "lg:grid-cols-[5.25rem_minmax(0,1fr)]" : "lg:grid-cols-[16.5rem_minmax(0,1fr)]"
-      }`}
-    >
-      {/* Barre latérale (ordinateur) */}
+    <div className="sc-shell relative isolate min-h-screen text-[#1c1838] lg:pl-[108px]">
+      {/* Fond aurora (décor) */}
+      <div className="sc-aurora" aria-hidden="true">
+        <span className="sc-aurora-a" />
+        <span className="sc-aurora-b" />
+        <span className="sc-aurora-c" />
+      </div>
+
+      {/* Barre flottante (ordinateur) : icônes, s'élargit au survol */}
       <aside
         aria-label={workspace.navigationLabel}
-        className={`sc-sidebar sticky top-0 hidden h-screen lg:block ${compact ? "w-[5.25rem]" : "w-[16.5rem]"}`}
+        className="sc-rail fixed left-4 top-4 z-40 hidden max-h-[calc(100vh-2rem)] lg:flex"
       >
-        <WorkspaceSidebar
-          role={role}
-          compact={compact}
-          userName={displayName}
-          onToggle={() => setCompact((value) => !value)}
-        />
+        <Rail role={role} pathname={pathname} />
       </aside>
 
-      <div className="min-w-0">
-        {/* Barre supérieure */}
-        <header className="sticky top-0 z-30 flex h-[72px] items-center gap-4 border-b border-[#ece9fb] bg-white/80 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
-          <button
-            type="button"
-            aria-label="Ouvrir la navigation"
-            aria-expanded={mobileOpen}
-            aria-controls="workspace-mobile-navigation"
-            onClick={() => setMobileOpen(true)}
-            className="rounded-lg p-2 text-slate-600 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 lg:hidden"
-          >
-            <WorkspaceIcon name="menu" />
-          </button>
+      <div className="relative z-10 min-w-0 px-3 sm:px-5 lg:pl-0 lg:pr-8">
+        {/* Voile doux en haut : le contenu s'efface sous l'île quand on fait défiler */}
+        <div className="sc-topfade" data-visible={scrolled} aria-hidden="true" />
 
-          <div className="min-w-0 shrink-0 md:w-48">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-500/80">
-              {workspace.label}
-            </p>
-            <p className="truncate text-sm font-semibold text-[#1c1838]">
-              <Suspense fallback="Mon espace">
-                <CurrentPageTitle items={workspace.items} />
-              </Suspense>
-            </p>
-          </div>
+        {/* Île flottante en haut */}
+        <header className="sticky top-3 z-30 lg:top-4">
+          <div data-scrolled={scrolled} className="sc-island mx-auto flex items-center gap-2 px-2 sm:gap-3 sm:pl-3">
+            <button
+              type="button"
+              aria-label="Ouvrir la navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="workspace-mobile-navigation"
+              onClick={() => setMobileOpen(true)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 lg:hidden"
+            >
+              <WorkspaceIcon name="menu" />
+            </button>
 
-          <div className="flex min-w-0 flex-1 justify-center">
-            <WorkspaceSearch items={workspace.items} />
-          </div>
-
-          {/* Profil et déconnexion */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <div className="hidden min-w-0 items-center gap-2.5 rounded-full border border-[#ece9fb] bg-white py-1 pl-1 pr-3 sm:flex">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-400 text-[11px] font-semibold text-white">
-                {initials}
+            {/* Page actuelle */}
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="sc-rail-logo hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-white sm:flex">
+                <WorkspaceIcon name={currentItem?.icon ?? "overview"} className="h-[18px] w-[18px]" />
               </span>
-              <span className="hidden min-w-0 md:block">
-                <span className="block max-w-40 truncate text-xs font-semibold text-slate-800">{displayName}</span>
-                <span className="block text-[10px] text-slate-500">{workspace.label}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-semibold leading-tight text-[#1c1838]">
+                  {currentItem?.label ?? "Mon espace"}
+                </span>
+                <span className="sc-island-sub block truncate text-xs text-slate-500">{workspace.label}</span>
               </span>
             </div>
+
+            {/* Recherche */}
+            <button
+              ref={searchButtonRef}
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Rechercher une page (Ctrl + K)"
+              aria-haspopup="dialog"
+              className="sc-search-trigger flex h-10 shrink-0 items-center gap-2.5 rounded-full px-3 text-sm text-slate-500 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 md:w-64 md:px-4"
+            >
+              <Search aria-hidden="true" className="h-4 w-4 text-indigo-500" />
+              <span className="hidden flex-1 text-left md:inline">Rechercher…</span>
+              <kbd className="hidden rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 shadow-sm md:inline">
+                Ctrl K
+              </kbd>
+            </button>
+
+            {/* Profil et déconnexion */}
+            <span
+              title={displayName}
+              className="sc-avatar hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold text-white sm:flex"
+            >
+              {initials}
+            </span>
 
             <button
               type="button"
               onClick={() => void logout()}
               aria-label="Déconnexion"
               title="Déconnexion"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#ece9fb] bg-white px-3 text-sm font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
             >
-              <WorkspaceIcon name="logout" className="h-4 w-4" />
-              <span className="hidden xl:inline">Déconnexion</span>
+              <WorkspaceIcon name="logout" className="h-[18px] w-[18px]" />
             </button>
           </div>
         </header>
 
         {/* Contenu de la page */}
-        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-9">{children}</main>
+        <main className="mx-auto w-full max-w-[1500px] py-6 sm:py-8 lg:py-9">{children}</main>
       </div>
 
-      {/* Navigation mobile */}
+      {/* Navigation mobile : la même barre, ouverte en grand */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             aria-label="Fermer le menu"
             onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 h-full w-full bg-slate-950/40 backdrop-blur-[2px]"
+            className="sc-palette-backdrop absolute inset-0 h-full w-full"
           />
           <aside
             id="workspace-mobile-navigation"
             aria-label={workspace.navigationLabel}
             aria-modal="true"
             role="dialog"
-            className="sc-sidebar absolute inset-y-0 left-0 w-72 max-w-[86vw] shadow-2xl shadow-slate-950/30"
+            data-expanded="true"
+            className="sc-rail absolute bottom-3 left-3 top-3 flex"
           >
-            <WorkspaceSidebar role={role} mobile userName={displayName} onClose={() => setMobileOpen(false)} />
+            <Rail role={role} pathname={pathname} mobile onClose={() => setMobileOpen(false)} />
           </aside>
         </div>
       )}
+
+      {paletteOpen && <CommandPalette items={workspace.items} onClose={closePalette} />}
     </div>
   );
 }
