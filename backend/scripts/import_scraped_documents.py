@@ -1,6 +1,7 @@
-"""Alimente la base documentaire RAG avec les fiches scrapées du site IIT (SA-46).
+"""Alimente la base documentaire RAG avec les fiches scrapées (IIT, SA-46 ; ISB).
 
-Pour chaque formation de ``scraping/data/formations_iit_details.json`` :
+Pour chaque formation de ``scraping/data/formations_iit_details.json``
+(ou du fichier donné avec ``--fichier``, par ex. ``formations_isb_details.json``) :
 1. génère une fiche texte UTF-8 (description, frais, organisation, objectifs,
    plan d'études, débouchés, conditions d'admission...) ;
 2. la rattache au programme du catalogue portant le même nom ;
@@ -13,6 +14,10 @@ réimportée (utiliser ``--force`` pour en envoyer une nouvelle version).
 Usage (depuis le dossier backend, Ollama + PostgreSQL démarrés) :
     python -m scripts.import_scraped_documents
     python -m scripts.import_scraped_documents --dry-run
+    python -m scripts.import_scraped_documents --fichier formations_isb_details.json --creer-programmes
+
+``--creer-programmes`` ajoute au catalogue les formations qui n'y sont pas encore
+(établissement, nom et niveau lus dans le fichier JSON).
 """
 
 from __future__ import annotations
@@ -33,12 +38,8 @@ from app.services.document_service import DocumentService
 from app.services.document_storage import delete_document, save_document
 
 
-DATA_FILE = (
-    Path(__file__).resolve().parents[2]
-    / "scraping"
-    / "data"
-    / "formations_iit_details.json"
-)
+DATA_DIR = Path(__file__).resolve().parents[2] / "scraping" / "data"
+DATA_FILE = DATA_DIR / "formations_iit_details.json"
 
 SECTIONS = [
     ("description", "Présentation"),
@@ -103,9 +104,29 @@ def find_programme_id(etablissement: str, nom: str) -> int | None:
         ).scalar()
 
 
-def fiche_filename(nom: str) -> str:
+def create_programme(etablissement: str, nom: str, niveau: str, description: str | None) -> int:
+    """Ajoute la formation au catalogue et renvoie son id."""
+    with engine.begin() as connection:
+        return connection.execute(
+            text(
+                "INSERT INTO programmes (etablissement, nom, niveau, description) "
+                "VALUES (:etab, :nom, :niveau, :description) RETURNING id"
+            ),
+            {"etab": etablissement, "nom": nom.strip(), "niveau": niveau, "description": description},
+        ).scalar_one()
+
+
+def fiche_filename(nom: str, etablissement: str = "IIT") -> str:
     safe = "".join(c if c.isalnum() else "_" for c in nom).strip("_")
-    return f"fiche_iit_{safe}.txt"[:255]
+    return f"fiche_{etablissement.lower()}_{safe}.txt"[:255]
+
+
+def resolve_data_file(value: str) -> Path:
+    """Chemin donné tel quel, ou nom de fichier cherché dans scraping/data."""
+    path = Path(value)
+    if not path.is_absolute() and not path.exists():
+        path = DATA_DIR / value
+    return path
 
 
 def main() -> int:
@@ -113,9 +134,13 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Affiche sans rien écrire.")
     parser.add_argument("--force", action="store_true", help="Réimporte même si la fiche existe.")
     parser.add_argument("--uploader-email", default="admin@smartcampus.tn")
+    parser.add_argument("--fichier", default=str(DATA_FILE),
+                        help="Fichier JSON des formations (défaut : formations_iit_details.json).")
+    parser.add_argument("--creer-programmes", action="store_true",
+                        help="Ajoute au catalogue les formations absentes.")
     args = parser.parse_args()
 
-    formations = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    formations = json.loads(resolve_data_file(args.fichier).read_text(encoding="utf-8"))
 
     db = SessionLocal()
     try:
@@ -135,12 +160,19 @@ def main() -> int:
                 continue
 
             programme_id = find_programme_id(etab, nom)
+            if programme_id is None and args.creer_programmes:
+                niveau = formation.get("niveau") or "Licence"
+                if args.dry_run:
+                    print(f"[dry-run] {nom} : programme {etab} « {niveau} » à créer, {len(fiche)} caractères.")
+                    continue
+                programme_id = create_programme(etab, nom, niveau, formation.get("description") or None)
+                print(f"[catalogue] {nom} : programme {etab} créé (id={programme_id}).")
             if programme_id is None:
                 print(f"[ignorée] {nom} : programme introuvable dans le catalogue.")
                 summary["ignorées"] += 1
                 continue
 
-            filename = fiche_filename(nom)
+            filename = fiche_filename(nom, etab)
             existing = db.scalar(
                 select(Document).where(
                     Document.programme_id == programme_id,
