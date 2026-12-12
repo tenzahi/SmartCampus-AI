@@ -27,6 +27,22 @@ function getApiErrorMessage(data: unknown, fallback: string): string {
   return messages.length > 0 ? messages.join("; ") : fallback;
 }
 
+/**
+ * Appel JSON sur une URL complete (utilise par les hooks React Query des
+ * entretiens, SA-80). Leve une ApiError si la reponse n'est pas OK.
+ */
+export async function fetcher<T = unknown>(url: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+  });
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(getApiErrorMessage(data, `Erreur ${response.status}`), response.status);
+  }
+  return data as T;
+}
+
 export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers = new Headers(init.headers);
   const isFormData =

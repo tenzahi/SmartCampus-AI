@@ -213,24 +213,18 @@ export function useCreateEvaluation() {
   const queryClient = useQueryClient();
   return useMutation<EvaluationSummary, Error, { sessionId: number; payload: CreateEvaluationPayload; token: string }>(
     {
-      mutationFn: async ({ sessionId, payload, token }) => {
-        const response = await fetcher(
+      // fetcher renvoie directement le JSON et leve une erreur si la reponse n'est pas OK.
+      mutationFn: ({ sessionId, payload, token }) =>
+        fetcher<EvaluationSummary>(
           `${process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"}/api/interview/evaluations/session/${sessionId}`,
           {
             method: "POST",
             headers: {
-              "Content-Type": "application/json",
               Authorization: `Bearer ${token}`,
             },
             body: JSON.stringify(payload),
           },
-        );
-        if (!response.ok) {
-          const err = await response.json();
-          throw new Error(err.error || err.detail || "Erreur lors de la création de l'évaluation");
-        }
-        return response.json();
-      },
+        ),
       onSuccess: (data) => {
         queryClient.invalidateQueries({ queryKey: ["pending_evaluations"] });
         queryClient.invalidateQueries({ queryKey: ["evaluations"] });
