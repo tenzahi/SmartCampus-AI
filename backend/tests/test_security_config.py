@@ -47,6 +47,12 @@ APPOINTMENT_MIGRATION_FILE = (
     / "versions"
     / "f6c9d4209b53_create_appointments.py"
 )
+AGENT_TOOLS_MIGRATION_FILE = (
+    BACKEND_DIR
+    / "alembic"
+    / "versions"
+    / "c7e2a91d4f30_create_agent_tool_tables.py"
+)
 SA77_MIGRATION_FILES = (
     BACKEND_DIR
     / "alembic"
@@ -83,6 +89,7 @@ EXPECTED_BASE_TABLES = {
     "messages",
 }
 EXPECTED_DOCUMENT_TABLES = {"documents", "document_chunks"}
+EXPECTED_AGENT_TABLES = {"agent_tool_configs", "agent_tool_calls"}   # SA-67
 EXPECTED_TABLES = (
     EXPECTED_BASE_TABLES
     | {
@@ -98,6 +105,7 @@ EXPECTED_TABLES = (
     }
     | EXPECTED_DOCUMENT_TABLES
     | EXPECTED_INTERVIEW_TABLES
+    | EXPECTED_AGENT_TABLES
 )
 
 
@@ -268,6 +276,14 @@ def test_les_tables_du_metadata_correspondent_a_la_migration():
             )
         )
     assert interview_migration_tables == EXPECTED_INTERVIEW_TABLES
+
+    agent_migration_tables = set(
+        re.findall(
+            r"op\.create_table\(\s*['\"]([^'\"]+)",
+            AGENT_TOOLS_MIGRATION_FILE.read_text(encoding="utf-8"),
+        )
+    )
+    assert agent_migration_tables == EXPECTED_AGENT_TABLES
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 
@@ -277,6 +293,8 @@ def test_alembic_charge_le_metadata_complet():
 
     assert set(models.__all__) == {
         "AdminAuditEvent",
+        "AgentToolCall",
+        "AgentToolConfig",
         "Appointment",
         "AppointmentSlot",
         "EquivalenceRequest",

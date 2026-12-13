@@ -27,6 +27,7 @@ const actionOptions = [
   { value: "user.role_changed", label: "Changement de rôle" },
   { value: "user.deactivated", label: "Désactivation de compte" },
   { value: "user.reactivated", label: "Réactivation de compte" },
+  { value: "agent_tool.updated", label: "Réglage d’un outil de l’agent" },
 ];
 
 const actionLabels = Object.fromEntries(
@@ -73,7 +74,7 @@ function actionLabel(action: string) {
 
 function actionTone(action: string): "indigo" | "emerald" | "amber" | "rose" | "slate" {
   if (action === "user.created" || action === "user.reactivated") return "emerald";
-  if (action === "user.role_changed") return "amber";
+  if (action === "user.role_changed" || action === "agent_tool.updated") return "amber";
   if (action === "user.deactivated") return "rose";
   if (action === "auth.login" || action === "auth.logout") return "indigo";
   return "slate";

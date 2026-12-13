@@ -74,6 +74,7 @@ const workspaces: Record<WorkspaceRole, WorkspaceConfig> = {
       { label: "Vue d’ensemble", href: "/admin/dashboard", icon: "overview", keywords: "accueil tableau de bord" },
       { label: "Utilisateurs", href: "/admin/users", icon: "users", keywords: "comptes" },
       { label: "Rôles", href: "/admin/roles", icon: "shield", keywords: "droits acces" },
+      { label: "Outils de l’agent", href: "/admin/agent-tools", icon: "assistant", keywords: "agent ia chatbot assistant outils journal" },
       { label: "Paramètres", href: "/admin/settings", icon: "settings", keywords: "configuration" },
       { label: "Journal d’activité", href: "/admin/activity", icon: "activity", keywords: "audit logs" },
     ],

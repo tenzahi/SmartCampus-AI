@@ -21,7 +21,10 @@ from app.services.conversation_memory import (
     push_message,
     set_profile,
 )
-from app.services.llm_client import generate_answer, LLMUnavailableError
+from app.services.llm_client import LLMUnavailableError
+import app.agent  # noqa: F401  (enregistre les outils dans le registre)
+from app.agent.orchestrator import run_agent
+from app.agent.registry import ToolContext
 from app.services.profile_extractor import extract_profile_updates, merge_profile
 
 
@@ -59,6 +62,15 @@ def update_candidate_profile(
     db.commit()
     set_profile(redis, str(conversation_id), profile)
     return profile
+
+
+def generate_answer(
+    context: list[dict],
+    profile: dict | None,
+    tool_context: ToolContext | None = None,
+) -> str:
+    """Réponse de l'assistant (SA-62) : l'agent répond seul ou appelle des outils."""
+    return run_agent(context, tool_context or ToolContext(db=None), profile)
 
 
 def handle_chat_message(
@@ -150,7 +162,13 @@ def handle_chat_message(
 
     # 5. Génération de la réponse par le LLM (gemma4:e4b via Ollama, choisi dans SA-33)
     try:
-        answer = generate_answer(context, profile)
+        tool_context = ToolContext(
+            db=db,
+            redis=redis,
+            conv_id=conv_id_str,
+            role="candidate" if candidate_id is not None else "visiteur",
+        )
+        answer = generate_answer(context, profile, tool_context=tool_context)
     except LLMUnavailableError:
         answer = "Désolé, je ne peux pas répondre pour le moment. Réessayez dans quelques instants."
     # 6. Sauvegarder la réponse de l'assistant

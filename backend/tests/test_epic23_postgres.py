@@ -28,7 +28,7 @@ def test_chat_messages_are_persisted_in_isolated_postgres(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "Réponse test PostgreSQL",
+        lambda context, profile, tool_context=None: "Réponse test PostgreSQL",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     guest_session = create_guest_session(client)
@@ -98,7 +98,7 @@ def test_concurrent_first_messages_share_one_conversation(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "Réponse concurrente",
+        lambda context, profile, tool_context=None: "Réponse concurrente",
     )
     client_a = epic23_app(real_redis.client, postgres_sessions)
     client_b = epic23_app(real_redis.client, postgres_sessions)
@@ -154,7 +154,7 @@ def test_candidate_conversation_order_tracks_latest_message_activity(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "Réponse tri",
+        lambda context, profile, tool_context=None: "Réponse tri",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     register_candidate(client, "activity-owner@example.com")
