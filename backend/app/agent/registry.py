@@ -17,6 +17,7 @@ class ToolContext:
     conv_id: str = ""
     role: str = "visiteur"        # "visiteur" ou "candidate" : utilisé par le garde de SA-63
     confirme: bool = False        # True quand le candidat vient de confirmer l'action en attente (SA-63)
+    profile: dict | None = None   # profil retenu pendant la conversation (SA-37), utilisé par SA-66
 
 
 @dataclass

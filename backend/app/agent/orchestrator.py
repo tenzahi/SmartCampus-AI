@@ -95,6 +95,8 @@ def outils_autorises(ctx: ToolContext) -> list[str]:
 def run_agent(history: list[dict], ctx: ToolContext, profile: dict | None = None) -> str:
     """Renvoie la réponse finale à afficher au candidat. Peut lever llm_client.LLMUnavailableError."""
     messages = llm_client.build_messages(history, profile)
+    if ctx.profile is None:
+        ctx.profile = profile                                    # SA-66 : l'outil d'orientation en a besoin
     question = history[-1]["content"] if history and history[-1].get("role") == "user" else ""
 
     action_confirmee = guard.reprendre_action(ctx, question)     # SA-63 : le « oui » du candidat
