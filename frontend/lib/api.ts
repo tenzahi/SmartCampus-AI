@@ -544,6 +544,70 @@ export async function updateAdminUserStatus(
   );
 }
 
+// --- OUTILS DE L'AGENT (SA-67) ---
+export type AgentToolRole = "visiteur" | "candidate";
+
+export type AgentTool = {
+  name: string;
+  description: string;
+  mutates: boolean;
+  enabled: boolean;
+  roles: AgentToolRole[];
+  max_calls_per_hour: number;
+  customized: boolean;
+  updated_at: string | null;
+  updated_by_email: string | null;
+};
+
+export type AgentToolSettings = {
+  enabled: boolean;
+  roles: AgentToolRole[];
+  max_calls_per_hour: number;
+};
+
+export type AgentToolCall = {
+  id: number;
+  created_at: string;
+  tool_name: string;
+  role: string;
+  decision: string;
+  duration_ms: number;
+  conversation_id: string | null;
+  arguments: Record<string, string> | null;
+};
+
+export type AgentToolJournal = {
+  items: AgentToolCall[];
+  decisions: Record<string, number>;
+};
+
+export async function listAgentTools(token: string) {
+  return apiFetch<AgentTool[]>("/api/admin/agent-tools", { method: "GET" }, token);
+}
+
+export async function updateAgentTool(name: string, settings: AgentToolSettings, token: string) {
+  return apiFetch<AgentTool>(
+    `/api/admin/agent-tools/${encodeURIComponent(name)}`,
+    { method: "PUT", body: JSON.stringify(settings) },
+    token,
+  );
+}
+
+export async function getAgentToolJournal(
+  filters: { tool_name?: string; limit?: number },
+  token: string,
+) {
+  const searchParams = new URLSearchParams();
+  if (filters.tool_name) searchParams.set("tool_name", filters.tool_name);
+  if (filters.limit) searchParams.set("limit", String(filters.limit));
+  const query = searchParams.toString();
+  return apiFetch<AgentToolJournal>(
+    `/api/admin/agent-tools/journal${query ? `?${query}` : ""}`,
+    { method: "GET" },
+    token,
+  );
+}
+
 // --- INSCRIPTION ---
 export async function register(email: string, password: string, fullName: string) {
   const res = await fetch(`${API_URL}/api/auth/register`, {

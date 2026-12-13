@@ -25,6 +25,7 @@ from app.api.routes.evaluation_criteria import router as evaluation_criteria_rou
 from app.api.routes.interview_evaluation import router as interview_evaluation_router
 from app.api.routes.interview_question import router as interview_question_router
 from app.api.routes.interview_session import router as interview_session_router
+from app.api.routes.agent_tools import router as agent_tools_router
 
 import asyncio
 import logging
@@ -390,6 +391,7 @@ app.include_router(equivalences_router)
 app.include_router(preinscriptions_router)
 app.include_router(appointments_router)
 app.include_router(companion_router)
+app.include_router(agent_tools_router)   # SA-67 : réglages des outils de l'agent
 
 # SA-77 : évaluation d'entretiens (préfixe natif /api/interview)
 app.include_router(evaluation_criteria_router)

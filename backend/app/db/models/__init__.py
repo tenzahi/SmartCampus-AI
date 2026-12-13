@@ -1,4 +1,5 @@
 from app.db.models.admin_audit_event import AdminAuditEvent
+from app.db.models.agent_tool import AgentToolCall, AgentToolConfig
 from app.db.models.appointment import Appointment, AppointmentSlot
 from app.db.models.competency_report import CompetencyReport
 from app.db.models.conversation import Conversation
@@ -25,6 +26,8 @@ from app.db.models.document_chunk import DocumentChunk
 
 __all__ = [
     "AdminAuditEvent",
+    "AgentToolCall",
+    "AgentToolConfig",
     "Appointment",
     "AppointmentSlot",
     "EquivalenceRequest",

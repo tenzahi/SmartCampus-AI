@@ -1,7 +1,7 @@
 """Garde de l'agent (SA-63) : c'est le backend, jamais le modèle, qui décide si un outil s'exécute.
 
 Avant chaque outil, le garde vérifie :
-1. que l'outil est actif (réglage de l'administration, SA-67) ;
+1. que l'outil est actif (réglage de l'administration, page « Outils de l'agent », SA-67) ;
 2. que le rôle de la personne (visiteur, candidat) a le droit de l'utiliser ;
 3. que la conversation n'a pas dépassé sa limite d'appels par heure (compteur Redis) ;
 4. qu'un outil qui MODIFIE des données a été confirmé par le candidat.
@@ -16,7 +16,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from app.agent.config import config_outil
+from app.agent.config import config_outil, enregistrer_appel
 
 logger = logging.getLogger(__name__)
 
@@ -138,9 +138,13 @@ def reprendre_action(ctx, message: str) -> dict | None:
 
 
 def journaliser(ctx, nom: str, arguments: dict, decision: str, duree_s: float) -> None:
-    """Trace de chaque demande d'outil (qui, quoi, décision, durée)."""
+    """Trace de chaque demande d'outil (qui, quoi, décision, durée).
+
+    Dans les logs du backend, et (SA-67) dans la table agent_tool_calls, lue par la page admin.
+    """
     logger.info(
         "agent outil=%s role=%s conversation=%s decision=%s duree=%.2fs args=%s",
         nom, ctx.role, ctx.conv_id or "-", decision, duree_s,
         json.dumps(arguments, ensure_ascii=False, default=str)[:300],
     )
+    enregistrer_appel(ctx, nom, arguments, decision, duree_s)

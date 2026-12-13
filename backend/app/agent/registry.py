@@ -18,6 +18,8 @@ class ToolContext:
     role: str = "visiteur"        # "visiteur" ou "candidate" : utilisé par le garde de SA-63
     confirme: bool = False        # True quand le candidat vient de confirmer l'action en attente (SA-63)
     profile: dict | None = None   # profil retenu pendant la conversation (SA-37), utilisé par SA-66
+    reglages: dict | None = None  # réglages de l'administration, lus une fois par message (SA-67)
+    journal_en_base: bool = True  # False si la table du journal n'existe pas (migration non appliquée)
 
 
 @dataclass
