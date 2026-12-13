@@ -95,7 +95,7 @@ def test_claimed_session_rejects_anonymous_token_without_disclosing_history(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "private assistant reply",
+        lambda context, profile, tool_context=None: "private assistant reply",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     session = create_guest_session(client)
@@ -134,7 +134,7 @@ def test_claimed_session_remains_available_to_its_candidate_owner(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "stored assistant reply",
+        lambda context, profile, tool_context=None: "stored assistant reply",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     register_candidate(client, "owner@example.com")
@@ -190,7 +190,7 @@ def test_claimed_session_rejects_a_different_candidate(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "owner-only history",
+        lambda context, profile, tool_context=None: "owner-only history",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     register_candidate(client, "owner@example.com")
@@ -240,7 +240,7 @@ def test_invalid_guest_token_does_not_create_or_modify_conversation(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "valid assistant reply",
+        lambda context, profile, tool_context=None: "valid assistant reply",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     session = create_guest_session(client)
@@ -320,7 +320,7 @@ def test_second_claim_is_refused_and_does_not_change_other_sessions(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "claim test reply",
+        lambda context, profile, tool_context=None: "claim test reply",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     owner = register_candidate(client, "first-owner@example.com")
@@ -368,7 +368,7 @@ def test_revoked_candidate_token_cannot_continue_claimed_chat(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "response before revocation",
+        lambda context, profile, tool_context=None: "response before revocation",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     register_candidate(client, "revoked-owner@example.com")
@@ -420,7 +420,7 @@ def test_only_candidates_can_claim_guest_sessions(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "claim role test reply",
+        lambda context, profile, tool_context=None: "claim role test reply",
     )
     client = epic23_app(real_redis.client, postgres_sessions)
     user = register_candidate(client, f"claim-{role}@example.com")
@@ -482,7 +482,7 @@ def test_cleanup_removes_expired_guest_data_and_preserves_claimed_history(
     monkeypatch.setattr(
         chat_service,
         "generate_answer",
-        lambda context, profile: "Réponse conservée",
+        lambda context, profile, tool_context=None: "Réponse conservée",
     )
     client = epic23_app(real_redis.client)
     register_candidate(client, "retention-owner@example.com")

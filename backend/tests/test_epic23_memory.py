@@ -21,7 +21,7 @@ def test_guest_session_messages_and_redis_memory_are_persisted(
 ):
     observed_contexts = []
 
-    def fake_answer(context, profile):
+    def fake_answer(context, profile, tool_context=None):
         observed_contexts.append([dict(message) for message in context])
         return f"Réponse {len(observed_contexts)}"
 
@@ -102,7 +102,7 @@ def test_missing_redis_memory_is_restored_from_postgres(
 ):
     observed = []
 
-    def fake_answer(context, profile):
+    def fake_answer(context, profile, tool_context=None):
         observed.append(([dict(message) for message in context], dict(profile)))
         return "Réponse persistée"
 

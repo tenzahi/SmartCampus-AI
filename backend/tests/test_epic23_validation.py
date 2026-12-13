@@ -41,7 +41,7 @@ def _specialite_read():
 
 
 def test_anonymous_chat_works_without_jwt(epic23_app, fake_redis, monkeypatch):
-    monkeypatch.setattr(chat_service, "generate_answer", lambda context, profile: "Bonjour")
+    monkeypatch.setattr(chat_service, "generate_answer", lambda context, profile, tool_context=None: "Bonjour")
     client = epic23_app(fake_redis)
     session = create_guest_session(client)
 
@@ -130,7 +130,7 @@ def test_chat_enforces_configured_user_message_quota(
     sqlite_sessions,
     monkeypatch,
 ):
-    monkeypatch.setattr(chat_service, "generate_answer", lambda context, profile: "Réponse")
+    monkeypatch.setattr(chat_service, "generate_answer", lambda context, profile, tool_context=None: "Réponse")
     monkeypatch.setattr(settings, "guest_session_max_messages", 2)
     client = epic23_app(fake_redis)
     session = create_guest_session(client)

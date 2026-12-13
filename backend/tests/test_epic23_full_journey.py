@@ -24,7 +24,7 @@ def test_full_guest_to_candidate_conversation_journey(
 ):
     observed_contexts = []
 
-    def fake_answer(context, profile):
+    def fake_answer(context, profile, tool_context=None):
         observed_contexts.append([dict(message) for message in context])
         return f"Réponse {len(observed_contexts)}"
 
