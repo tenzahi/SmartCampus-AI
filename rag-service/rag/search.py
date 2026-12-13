@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import time
 from dataclasses import asdict, dataclass
 
 import numpy as np
@@ -52,9 +53,20 @@ class SearchResult:
         return asdict(self)
 
 
-def get_connection() -> psycopg.Connection:
-    """Ouvre une connexion PostgreSQL qui sait lire/écrire le type vector."""
-    conn = psycopg.connect(config.DATABASE_URL, connect_timeout=5)
+def get_connection(essais: int = 3, pause_s: float = 10.0) -> psycopg.Connection:
+    """Ouvre une connexion PostgreSQL qui sait lire/écrire le type vector.
+
+    SA-58 : quand le PC est très chargé (modèle d'IA en mémoire), la base peut mettre
+    plus de 15 s à répondre. On réessaie alors (10 s, puis 20 s d'attente) avant d'abandonner.
+    """
+    for essai in range(1, essais + 1):
+        try:
+            conn = psycopg.connect(config.DATABASE_URL, connect_timeout=15)
+            break
+        except psycopg.OperationalError:
+            if essai == essais:
+                raise
+            time.sleep(pause_s * essai)
     register_vector(conn)
     return conn
 

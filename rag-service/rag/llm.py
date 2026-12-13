@@ -1,6 +1,6 @@
 """SA-54 : transmettre les passages retrouvés au LLM pour qu'il écrive la réponse.
 
-Le LLM (llama3.2 via Ollama) reçoit :
+Le LLM (gemma4:e4b via Ollama) reçoit :
 - des règles (répondre seulement avec les passages, citer les sources [1], [2]...) ;
 - les passages trouvés par search(), numérotés ;
 - la question du candidat.
@@ -64,10 +64,18 @@ def generer_reponse(question: str, passages: list[SearchResult]) -> str:
                 "model": config.LLM_MODEL,
                 "messages": construire_messages(question, passages),
                 "stream": False,
-                "options": {"temperature": config.LLM_TEMPERATURE},
+                "think": config.LLM_THINK,  # SA-58 : false = réponse directe, ~3 fois plus rapide
+                "options": {
+                    "temperature": config.LLM_TEMPERATURE,
+                    "num_predict": config.LLM_MAX_TOKENS,  # SA-58 : réponse courte = plus rapide
+                },
             },
-            timeout=300,
+            timeout=config.LLM_TIMEOUT,
         )
+    except requests.Timeout as exc:
+        raise LLMError(
+            f"Gemma n'a pas répondu en {config.LLM_TIMEOUT} s (PC trop chargé ?)."
+        ) from exc
     except requests.ConnectionError as exc:
         raise LLMError(
             f"Impossible de joindre Ollama sur {config.OLLAMA_URL}. Vérifie qu'Ollama est lancé."
