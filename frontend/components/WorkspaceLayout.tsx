@@ -62,6 +62,8 @@ const workspaces: Record<WorkspaceRole, WorkspaceConfig> = {
       { label: "Programmes", href: "/responsable/programmes", icon: "clipboard", keywords: "catalogue matieres" },
       { label: "Tarifs", href: "/responsable/tarifs", icon: "tag", keywords: "frais prix" },
       { label: "Conditions", href: "/responsable/conditions", icon: "file", keywords: "admission" },
+      { label: "Statistiques feedbacks", href: "/responsable/feedback-analytics", icon: "chart", keywords: "statistiques feedbacks notes motifs" },
+      { label: "Analyses feedbacks", href: "/responsable/feedback-analyses", icon: "layers", keywords: "analyses feedbacks gemma runs" },
     ],
   },
 
@@ -77,6 +79,8 @@ const workspaces: Record<WorkspaceRole, WorkspaceConfig> = {
       { label: "Outils de l’agent", href: "/admin/agent-tools", icon: "assistant", keywords: "agent ia chatbot assistant outils journal" },
       { label: "Paramètres", href: "/admin/settings", icon: "settings", keywords: "configuration" },
       { label: "Journal d’activité", href: "/admin/activity", icon: "activity", keywords: "audit logs" },
+      { label: "Statistiques feedbacks", href: "/admin/feedback-analytics", icon: "chart", keywords: "statistiques feedbacks notes motifs" },
+      { label: "Analyses feedbacks", href: "/admin/feedback-analyses", icon: "layers", keywords: "analyses feedbacks gemma runs" },
     ],
   },
 };

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import require_candidate
-from app.db.models import Conversation, Message, User
+from app.db.models import Conversation, Message, MessageFeedback, User
 from app.db.session import get_db
 
 
@@ -94,6 +94,18 @@ def get_my_conversation(
         .where(Message.conversation_id == conversation.id)
         .order_by(Message.created_at.asc(), Message.id.asc())
     ).all()
+
+    feedback_by_message_id: dict[int, MessageFeedback] = {}
+    assistant_message_ids = [m.id for m in messages if m.role == "assistant"]
+    if assistant_message_ids:
+        feedbacks = db.scalars(
+            select(MessageFeedback).where(
+                MessageFeedback.message_id.in_(assistant_message_ids),
+                MessageFeedback.user_id == current_user.id,
+            )
+        ).all()
+        feedback_by_message_id = {fb.message_id: fb for fb in feedbacks}
+
     return {
         "id": str(conversation.id),
         "title": _display_title(
@@ -113,6 +125,15 @@ def get_my_conversation(
                 "role": message.role,
                 "content": message.content,
                 "created_at": message.created_at,
+                "feedback": (
+                    {
+                        "rating": feedback_by_message_id[message.id].rating,
+                        "reason_code": feedback_by_message_id[message.id].reason_code,
+                        "comment": feedback_by_message_id[message.id].comment,
+                    }
+                    if message.id in feedback_by_message_id
+                    else None
+                ),
             }
             for message in messages
         ],

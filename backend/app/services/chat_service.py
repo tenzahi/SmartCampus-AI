@@ -177,9 +177,11 @@ def handle_chat_message(
     db.add(db_reply)
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
+    db.refresh(db_reply)
 
     return {
         "conversation_id": conv_id_str,
         "answer": answer,
-        "context_size": len(context)
+        "context_size": len(context),
+        "assistant_message_id": db_reply.id,
     }

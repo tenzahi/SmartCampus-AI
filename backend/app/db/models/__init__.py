@@ -19,6 +19,8 @@ from app.db.models.interview_evaluation import InterviewEvaluation
 from app.db.models.interview_question import InterviewQuestion
 from app.db.models.interview_session import InterviewSession
 from app.db.models.message import Message
+from app.db.models.message_feedback import MessageFeedback
+from app.db.models.feedback_analysis import FeedbackAnalysisItem, FeedbackAnalysisRun
 from app.db.models.preinscription import Preinscription
 from app.db.models.user import User
 from app.db.models.document import Document
@@ -41,6 +43,9 @@ __all__ = [
     "Conversation",
     "ConversationProfile",
     "Message",
+    "MessageFeedback",
+    "FeedbackAnalysisRun",
+    "FeedbackAnalysisItem",
     "Document",
     "DocumentChunk",
     "CompetencyReport",
@@ -51,3 +56,4 @@ __all__ = [
     "InterviewQuestion",
     "InterviewSession",
 ]
+

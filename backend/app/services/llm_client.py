@@ -49,15 +49,19 @@ def build_messages(history: list[dict], profile: dict | None = None) -> list[dic
     return [{"role": "system", "content": build_system_prompt(profile)}] + history
 
 
-def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
-    """Un appel au modèle. Renvoie le message du modèle (texte et/ou demande d'outil)."""
+def chat(messages: list[dict], tools: list[dict] | None = None, *, num_predict: int | None = None) -> dict:
+    """Un appel au modèle. Renvoie le message du modèle (texte et/ou demande d'outil).
+
+    `num_predict` optionnel : sans valeur, le plafond de génération reste 512
+    (comportement par défaut du chatbot principal inchangé).
+    """
     payload = {
         "model": settings.ollama_model,
         "messages": messages,
         "stream": False,
         "think": False,
         "keep_alive": -1,   # garde le modèle en mémoire, comme dans generate_answer
-        "options": {"temperature": 0.2, "num_predict": 512},
+        "options": {"temperature": 0.2, "num_predict": 512 if num_predict is None else num_predict},
     }
     if tools:
         payload["tools"] = tools

@@ -91,7 +91,7 @@ export async function getGuestSession(sessionId: string, guestToken: string) {
 
 // --- CHAT ---
 export async function sendMessage(sessionId: string, token: string, message: string, candidateToken?: string | null) {
-  return apiFetch<{ answer: string; conversation_id: string; context_size: number }>("/api/chat", {
+  return apiFetch<{ answer: string; conversation_id: string; context_size: number; assistant_message_id: number }>("/api/chat", {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -101,6 +101,14 @@ export async function sendMessage(sessionId: string, token: string, message: str
     body: JSON.stringify({ message }),
   }, candidateToken);
 }
+
+export type FeedbackRating = "useful" | "not_useful";
+export type FeedbackReasonCode = "incorrect" | "incomplete" | "irrelevant";
+export type MessageFeedback = {
+  rating: FeedbackRating;
+  reason_code: FeedbackReasonCode | null;
+  comment: string | null;
+};
 
 export type CandidateConversation = {
   id: string;
@@ -117,8 +125,29 @@ export type CandidateConversationDetail = {
     role: string;
     content: string;
     created_at: string;
+    feedback?: MessageFeedback | null;
   }[];
 };
+
+export async function upsertMessageFeedback(
+  messageId: number,
+  payload: { rating: FeedbackRating; reason_code?: FeedbackReasonCode | null; comment?: string | null },
+  token: string,
+) {
+  return apiFetch<{
+    id: number;
+    message_id: number;
+    user_id: number;
+    rating: FeedbackRating;
+    reason_code: FeedbackReasonCode | null;
+    comment: string | null;
+    created_at: string;
+    updated_at: string;
+  }>(`/api/messages/${encodeURIComponent(String(messageId))}/feedback`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  }, token);
+}
 
 export async function getMyConversations(token: string) {
   return apiFetch<CandidateConversation[]>("/api/conversations", {}, token);
@@ -540,6 +569,132 @@ export async function updateAdminUserStatus(
   return apiFetch<{ id: number; is_active: boolean }>(
     `/api/admin/users/${encodeURIComponent(String(userId))}/status`,
     { method: "PATCH", body: JSON.stringify({ is_active: isActive }) },
+    token,
+  );
+}
+
+// --- FEEDBACK ANALYTICS (FB-03 Task 1) ---
+export type FeedbackAnalyticsSummary = {
+  total: number;
+  useful: number;
+  not_useful: number;
+  reasons: Record<FeedbackReasonCode, number>;
+};
+
+export type FeedbackAnalyticsTrendPoint = {
+  date: string;
+  total: number;
+  useful: number;
+  not_useful: number;
+};
+
+export type FeedbackAnalyticsTrendResponse = {
+  trend: FeedbackAnalyticsTrendPoint[];
+};
+
+export type FeedbackAnalyticsReasonsResponse = {
+  reasons: Record<FeedbackReasonCode, number>;
+};
+
+export async function getFeedbackAnalyticsSummary(token: string) {
+  return apiFetch<FeedbackAnalyticsSummary>(
+    "/api/admin/feedback-analytics/summary",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getFeedbackAnalyticsTrend(token: string) {
+  return apiFetch<FeedbackAnalyticsTrendResponse>(
+    "/api/admin/feedback-analytics/trend",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getFeedbackAnalyticsReasons(token: string) {
+  return apiFetch<FeedbackAnalyticsReasonsResponse>(
+    "/api/admin/feedback-analytics/reasons",
+    { method: "GET" },
+    token,
+  );
+}
+
+// --- FEEDBACK ANALYSES (FB-03 Task 2) ---
+export type FeedbackAnalysisRunStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "completed_with_errors"
+  | "failed";
+
+export type FeedbackAnalysisItemStatus =
+  | "pending"
+  | "analyzed"
+  | "failed"
+  | "skipped";
+
+export type FeedbackAnalysisItemRead = {
+  id: number;
+  run_id: number;
+  source_feedback_id: number;
+  source_message_id: number;
+  source_conversation_id: string;
+  status: FeedbackAnalysisItemStatus;
+  reason_code: string | null;
+  candidate_comment: string | null;
+  assistant_message_content: string | null;
+  context_messages_json: Record<string, unknown>[] | null;
+  ai_category: string | null;
+  problem_summary: string | null;
+  improvement_suggestion: string | null;
+  error_message: string | null;
+  source_feedback_updated_at: string;
+  analyzed_at: string | null;
+  created_at: string;
+};
+
+export type FeedbackAnalysisRunRead = {
+  id: number;
+  status: FeedbackAnalysisRunStatus;
+  triggered_by_user_id: number | null;
+  model_name: string;
+  prompt_version: string;
+  input_feedback_count: number;
+  analyzed_count: number;
+  failed_count: number;
+  skipped_count: number;
+  global_summary: string | null;
+  global_recommendations_json: string[] | null;
+  recurring_problems_json: Record<string, unknown>[] | null;
+  error_message: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FeedbackAnalysisRunDetail = FeedbackAnalysisRunRead & {
+  items: FeedbackAnalysisItemRead[];
+};
+
+export type FeedbackAnalysisRunListResponse = {
+  items: FeedbackAnalysisRunRead[];
+  total: number;
+};
+
+export async function listFeedbackAnalysisRuns(token: string) {
+  return apiFetch<FeedbackAnalysisRunListResponse>(
+    "/api/admin/feedback-analyses/runs",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function getFeedbackAnalysisRun(runId: number, token: string) {
+  return apiFetch<FeedbackAnalysisRunDetail>(
+    `/api/admin/feedback-analyses/runs/${encodeURIComponent(String(runId))}`,
+    { method: "GET" },
     token,
   );
 }
