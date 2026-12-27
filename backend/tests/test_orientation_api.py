@@ -21,6 +21,7 @@ from app.schemas.orientation import OrientationRequest
 PASSWORD = "Secure-test-password-23"
 RECOMMENDATIONS_URL = "/api/orientation/recommendations"
 CHAT_PROFILE_URL = "/api/orientation/chat-profile"
+PROFILE_URL = "/api/orientation/profile"
 
 
 @pytest.fixture
@@ -203,6 +204,35 @@ def test_orientation_endpoints_require_authentication(orientation_client):
         headers=invalid_headers,
         json={"domaine_souhaite": "data"},
     ).status_code == 401
+    assert orientation_client.get(PROFILE_URL).status_code == 401
+    assert orientation_client.put(PROFILE_URL, json={}).status_code == 401
+
+
+def test_candidate_orientation_profile_is_persisted_and_isolated(orientation_client):
+    candidate_a_headers, _ = _register_and_login(
+        orientation_client, "orientation-saved-profile-a@example.com"
+    )
+    candidate_b_headers, _ = _register_and_login(
+        orientation_client, "orientation-saved-profile-b@example.com"
+    )
+    payload = {
+        "diplome": "Baccalauréat Mathématiques",
+        "specialite": "Informatique",
+        "niveau_etudes": "Bac+2",
+        "etablissement_origine": "Lycée test",
+        "competences": "Python",
+        "objectifs_academiques": "Étudier les données",
+        "objectifs_professionnels": "Devenir ingénieure",
+        "domaine_souhaite": "Data",
+    }
+
+    saved = orientation_client.put(PROFILE_URL, headers=candidate_a_headers, json=payload)
+    assert saved.status_code == 200, saved.text
+    assert saved.json() == payload
+    assert orientation_client.get(PROFILE_URL, headers=candidate_a_headers).json() == payload
+    assert orientation_client.get(PROFILE_URL, headers=candidate_b_headers).json() == {
+        key: None for key in payload
+    }
 
 
 @pytest.mark.parametrize("role", ["admin", "responsable_nau"])

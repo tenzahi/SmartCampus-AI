@@ -44,16 +44,20 @@ export default function OrientationForm({
   onSubmit,
   submitting,
   prefillNotice,
+  allowEmpty = false,
+  submitLabel = "Obtenir mes recommandations",
 }: {
   values: ProfileValues;
   onChange: (next: ProfileValues) => void;
   onSubmit: () => void;
   submitting: boolean;
   prefillNotice?: string | null;
+  allowEmpty?: boolean;
+  submitLabel?: string;
 }) {
   const set = (key: keyof ProfileValues) => (event: { target: { value: string } }) =>
     onChange({ ...values, [key]: event.target.value });
-  const canSubmit = hasProfileSignal(values) && !submitting;
+  const canSubmit = (allowEmpty || hasProfileSignal(values)) && !submitting;
 
   const handle = (event: FormEvent) => {
     event.preventDefault();
@@ -99,9 +103,9 @@ export default function OrientationForm({
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={!canSubmit}
           className="rounded-full bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-          {submitting ? "Analyse en cours…" : "Obtenir mes recommandations"}
+          {submitting ? "Enregistrement…" : submitLabel}
         </button>
-        {!hasProfileSignal(values) && (
+        {!allowEmpty && !hasProfileSignal(values) && (
           <p className="text-xs text-slate-500">Renseignez au moins un champ (diplôme, niveau, objectifs ou domaine).</p>
         )}
       </div>

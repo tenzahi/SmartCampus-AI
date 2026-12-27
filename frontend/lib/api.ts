@@ -1357,6 +1357,8 @@ export type OrientationPayload = {
   domaine_souhaite?: string | null;
 };
 
+export type CandidateOrientationProfile = { [K in keyof Required<OrientationPayload>]: string | null };
+
 export type OrientationCondition = {
   type_condition: string;
   description: string;
@@ -1396,6 +1398,18 @@ export async function requestOrientation(payload: OrientationPayload, token: str
   return apiFetch<OrientationResult>(
     "/api/orientation/recommendations",
     { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function getCandidateOrientationProfile(token: string) {
+  return apiFetch<CandidateOrientationProfile>("/api/orientation/profile", { method: "GET" }, token);
+}
+
+export async function saveCandidateOrientationProfile(payload: OrientationPayload, token: string) {
+  return apiFetch<CandidateOrientationProfile>(
+    "/api/orientation/profile",
+    { method: "PUT", body: JSON.stringify(payload) },
     token,
   );
 }

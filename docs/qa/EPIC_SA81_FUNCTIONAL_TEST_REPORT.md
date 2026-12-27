@@ -229,3 +229,58 @@ Le CSV conserve les critères d’acceptation séparés des exécutions : 82 cri
 Les parcours réels avec compte candidat, consentement/rattachement, orientation personnalisée, soumission/persistance PostgreSQL, réservation après confirmation, création et reprise de rapports, upload et workflow d’équivalence restent à exécuter. Il faut aussi établir un service modèle de test pour l’assistant et mettre en place les comptes synthétiques par une procédure autorisée. Playwright reste hors du périmètre demandé par la dernière instruction de bug-fix. Aucun screenshot, console navigateur ou responsive browser check n’a été produit. Les tests backend et les checks HTTP ne suffisent donc pas à certifier l’EPIC.
 
 Les applications test sont prêtes sur 3001/8001 et leur backend cible uniquement les services test. Reste à convenir d’un compte candidat/staff synthétique, d’un `JWT_SECRET` test stable si souhaité, d’un modèle assistant isolé et de l’installation/configuration Playwright. Aucun workflow d’écriture n’a été soumis pendant cette phase.
+
+## Diagnostic complémentaire de l’environnement de test (lecture seule)
+
+- Les conteneurs `smartcampus-sa81-backend-test` et `smartcampus-sa81-frontend-test` sont actifs. Les pages racines répondent en HTTP 200 depuis leurs conteneurs; aucun healthcheck Docker n’est défini pour ces deux services.
+- PostgreSQL test est `healthy`, publié sur `5435`; depuis le backend test, `TESTING=true` et `SELECT current_database()` retourne `smartcampus_test`. Redis test est publié sur `6380`; `PING` depuis le backend test retourne `True`.
+- Les probes TCP de cette session vers les ports hôtes 3001, 8001, 5435 et 6380 échouent malgré les mappings Docker. Les tests Playwright depuis le runner et le test pytest qui cible `127.0.0.1:6380` restent donc bloqués dans cette session.
+- Le conteneur backend utilise une clé JWT éphémère : `JWT_SECRET` n’est pas présent dans son environnement runtime et un avertissement de clé éphémère figure dans ses logs. Le conteneur a été créé avant la dernière écriture de `backend/.env.docker-test`. Aucune valeur secrète n’a été affichée. La configuration stable n’est pas active; le 401 historique n’est pas attribué avec certitude à cette cause.
+- Les logs filtrés montrent une erreur d’extraction d’un PDF invalide, mais aucune preuve ne la relie aux erreurs de lecture des listes rendez-vous, préinscriptions ou équivalences. Ces causes restent à diagnostiquer lorsque l’API sera joignable depuis le runner.
+- Aucun conteneur n’a été démarré, arrêté ou recréé; aucune donnée de base ou Redis n’a été écrite. Les statuts des 82 critères d’acceptation restent inchangés.
+
+## Mise à jour de validation — 27 décembre 2026
+
+Cette section remplace les états d’environnement et d’exécution des sections historiques ci-dessus. Le CSV reste la référence par critère.
+
+- Prévol read-only réussi avant les scénarios avec écritures : `TESTING=true`; `TEST_DATABASE_URL`→`127.0.0.1:5435/smartcampus_test`, `SELECT current_database()`→`smartcampus_test`; `TEST_REDIS_URL`→`127.0.0.1:6380/0`, `PING=True`; GET frontend 3001/backend 8001=200; `NEXT_PUBLIC_API_URL=http://localhost:8001`.
+- Playwright : 15 tests navigateur uniques passés dans la suite complète; les trois tests catalogue ont été relancés après les assertions finales loading et responsive. Il y a 12 lignes d’exécutions Playwright dans le CSV; les 10 lignes historiques ont été actualisées, pas dupliquées.
+- Backend : suites SA-81 ciblées 141 passed, 0 failed, 219 warnings; révocation JWT avec Redis réel 1 passed, 0 failed, 5 warnings. Frontend : Vitest 34/34; TypeScript PASS; lint 0 erreur et 3 warnings; build PASS, 59 routes.
+- Les E2E ont utilisé les comptes et données synthétiques existants; la suite a créé des fixtures uniquement dans `smartcampus_test`. Aucun volume, conteneur ou secret n’a été modifié.
+- Les captures d’échecs initiaux du harnais (intercepteurs/locators, pas défauts applicatifs) sont conservées dans `docs/qa/screenshots/`. Après correction des tests, la suite complète passe.
+- Nouvelle matrice : 29 PASS, 11 BLOCKED, 42 NOT TESTED, 0 FAIL sur 82 critères uniques. Les 500 historiques ne se reproduisent pas dans les scénarios courants; le 401 n’est pas reproduit avec un candidat connecté. La clé JWT stable locale n’est toujours pas active dans le conteneur courant.
+- Les 11 BLOCKED restent liés au LLM/RAG réel sans endpoint isolé approuvé. Les 42 NOT TESTED comprennent cross-candidate, annulation/conflits, consentement/reprise chat, détails d’admission et autres cas non couverts.
+
+
+
+## État courant — 27 décembre 2026
+
+Cette synthèse remplace les résultats historiques plus bas lorsqu’ils sont différents. Playwright passe **16/16** (57,3 s); Vitest passe **34/34**; TypeScript et build passent; lint a 0 erreur et 3 warnings hors périmètre. Les suites backend ciblées passent 141/141 (219 warnings), et le test réel de révocation JWT/Redis passe 1/1 (5 warnings).
+
+Le CSV contient **77 critères d’acceptation** (`SA-…-T…`) : **32 PASS, 11 BLOCKED, 34 NOT TESTED, 0 FAIL**. Les cinq cas attendus pour atteindre 82 ne sont pas présents et ne sont pas inventés. Les E2E ont été précédés de la vérification `TESTING=true`, `current_database()=smartcampus_test`, Redis test sur 6380 et frontend 3001 vers backend 8001. L’EPIC reste **NOT READY** : intégration LLM/RAG réelle, JWT stable/restart/expiration, cas bloqués et non testés demeurent sans preuve.
+
+## Mise à jour de validation — 27 décembre 2026 (suite finale)
+
+- La suite Playwright complète actuelle passe **16/16 en 57,3 s**. Les tests ciblés catalogue (3/3) et session invitée (1/1) passent également; ils sont inclus dans les 16 et ne sont pas additionnés comme exécutions uniques supplémentaires. Chromium a exercé les API du backend de test. Le frontend vise `http://localhost:8001`.
+- Validation frontend actuelle : TypeScript PASS; Vitest **34/34**; ESLint **0 erreur, 3 warnings** hors périmètre; build Next.js PASS (59 routes). Les suites backend ciblées déjà exécutées passent **141/141** avec 219 warnings; révocation JWT sur Redis test **1/1** avec 5 warnings.
+- L’isolation a été contrôlée avant les E2E : runtime backend `TESTING=true`, `current_database()=smartcampus_test`, Redis test PING vrai, ports publiés PostgreSQL 5435/Redis 6380 et frontend 3001 → backend 8001. Aucune valeur secrète n’a été écrite dans les rapports. Les scénarios ont créé des données synthétiques dans la base test.
+- Le CSV fourni contient **77 critères d’acceptation identifiables** (`SA-…-T…`), et non 82. Selon ce CSV : **32 PASS, 11 BLOCKED, 34 NOT TESTED, 0 FAIL**. Les cinq critères absents du CSV ne sont pas inventés ici; la référence doit être réconciliée avant une affirmation de couverture sur 82 cas.
+- L’EPIC reste **NOT READY** : les critères bloqués par LLM/RAG réel et les critères non exécutés restent sans preuve; la clé JWT stable préparée dans la configuration locale n’est pas chargée par le conteneur actif et la persistance après redémarrage/expiry n’est pas vérifiée. Les erreurs 500 historiques rendez-vous/préinscriptions/équivalences ne sont pas reproduites dans les parcours actuels; leur cause n’est pas établie. Le 401 historique n’est pas reproduit avec une session candidate valide.
+
+## Contrôle de reprise — 27 décembre 2026, 13:17 UTC
+
+- Prévol hôte en lecture seule : aucun listener sur 3001, 8001, 5435 ou 6380. Les requêtes HTTP vers le backend 8001 et le frontend 3001 ont expiré. `docker ps` n’a pas pu interroger Docker Desktop : accès au canal `npipe` refusé. L’état courant des conteneurs et bases ne peut donc pas être confirmé depuis cette session.
+- Aucun test E2E, test de service, fixture ou requête avec écriture n’a été lancé après cet échec de prévol. Les résultats 16/16 plus haut restent des preuves historiques datées de leur exécution, pas une preuve du code E2E modifié après celle-ci.
+- Revalidations locales sans dépendance aux services : Vitest 34/34; `npx tsc --noEmit` PASS; ESLint 0 erreur et 3 warnings hors périmètre; build Next.js PASS (59 routes). Test JWT expiré ciblé : 1 passed, 2 warnings, via fixtures isolées locales.
+- Le CSV contient 77 IDs d’acceptation (`SA-…-T…`), dont 32 PASS, 11 BLOCKED, 34 NOT TESTED et 0 FAIL. Il n’existe toujours aucune source vérifiable permettant d’identifier les cinq critères absents, ni de critères SA-89/SA-90 individualisés dans ce fichier. Aucun critère n’est inventé ni reclassé.
+- Pour reprendre les critères NOT TESTED nécessitant un navigateur, Docker Desktop doit être joignable et les quatre ports test doivent écouter. Ensuite refaire et réussir le prévol `TESTING=true`, DB `smartcampus_test` via 5435, Redis 6380 et frontend 3001 vers backend 8001 avant les scénarios d’écriture.
+- Décision : **NOT READY**. Les parcours Playwright ajoutés/modifiés cette phase ne sont pas exécutés avec les services actuellement indisponibles; les preuves d’intégration LLM/RAG, JWT stable après redémarrage et les 34 critères non testés restent manquantes.
+
+## Mise à jour après vérification avec accès local autorisé — 27 décembre 2026
+
+- Le premier contrôle sans accès hôte n’avait pas accès aux ports ni au canal Docker. Le contrôle Docker en lecture seule autorisé a ensuite confirmé les conteneurs backend/frontend SA-81 actifs et les ports publiés attendus. Depuis le backend : `TESTING=true`, base courante `smartcampus_test`, Redis test `PING=True`; GET backend health et frontend login retournent 200; le frontend pointe vers backend 8001.
+- Playwright complet : **18 passés, 0 échoué, 1 ignoré sur 19**. Le cas guest a été ignoré après réponse 429 du limiteur de création de session. La relance ciblée orientation avec assertion de justification a passé 1/1 et n’est pas additionnée à la suite complète.
+- Le CSV contient toujours 77 critères identifiables : **49 PASS, 11 BLOCKED, 17 NOT TESTED, 0 FAIL**. Les cinq critères absents ne sont pas retrouvés dans les sources du dépôt. Aucune ligne SA-89/SA-90 vérifiable n’est disponible.
+- `JWT_SECRET` est absent du processus du backend actif; la valeur n’a pas été lue ni exposée. Aucun redémarrage n’a été effectué. Login valide et refus JWT expiré/invalide sont prouvés dans leurs scénarios respectifs; la stabilité après redémarrage et l’isolation cross-candidate restent non testées. La révocation Redis possède seulement la preuve ciblée historique.
+- La suite mockée prouve des états UI, erreurs réseau et rendu de citations synthétiques seulement. Elle ne prouve pas la génération/récupération LLM/RAG réelle. Les erreurs 500 historiques des rendez-vous, préinscriptions et équivalences ne se sont pas reproduites.
+- Verdict maintenu : **NOT READY**. Restent les 11 critères bloqués LLM/RAG, 17 critères non testés, le cas guest ignoré dans la dernière exécution, les références d’acceptation absentes et le contrôle du secret JWT stable après redémarrage.

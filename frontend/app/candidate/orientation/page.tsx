@@ -5,7 +5,7 @@ import CandidatePage from "@/components/CandidatePage";
 import { describeError, ErrorBlock } from "@/components/catalogue/CatalogueStates";
 import OrientationForm, { EMPTY_PROFILE, type ProfileValues } from "@/components/orientation/OrientationForm";
 import RecommendationResults from "@/components/orientation/RecommendationResults";
-import { getOrientationChatProfile, requestOrientation, type OrientationPayload, type OrientationResult } from "@/lib/api";
+import { getCandidateOrientationProfile, getOrientationChatProfile, requestOrientation, saveCandidateOrientationProfile, type OrientationPayload, type OrientationResult } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function CandidateOrientationPage() {
@@ -21,19 +21,22 @@ export default function CandidateOrientationPage() {
   useEffect(() => {
     if (!token) return;
     let active = true;
-    getOrientationChatProfile(token)
-      .then((profile) => {
-        if (!active || !profile.available || touched.current) return;
+    Promise.all([
+      getCandidateOrientationProfile(token),
+      getOrientationChatProfile(token).catch(() => null),
+    ])
+      .then(([saved, chat]) => {
+        if (!active || touched.current) return;
         setValues((current) => ({
           ...current,
-          diplome: current.diplome || profile.diplome || "",
-          domaine_souhaite: current.domaine_souhaite || profile.domaine_souhaite || "",
+          ...Object.fromEntries(Object.entries(saved).map(([key, value]) => [key, current[key as keyof ProfileValues] || value || ""])),
+          diplome: current.diplome || saved.diplome || (chat?.available ? chat.diplome : "") || "",
+          domaine_souhaite: current.domaine_souhaite || saved.domaine_souhaite || (chat?.available ? chat.domaine_souhaite : "") || "",
         }));
-        setPrefillNotice("Champs préremplis d'après votre conversation avec l'assistant. Vérifiez-les avant de continuer.");
+        if (Object.values(saved).some(Boolean)) setPrefillNotice("Votre profil enregistré a été chargé. Vous pouvez le compléter avant de continuer.");
+        else if (chat?.available) setPrefillNotice("Champs préremplis d'après votre conversation avec l'assistant. Vérifiez-les avant de continuer.");
       })
-      .catch(() => {
-        /* le préremplissage est facultatif */
-      });
+      .catch(() => { /* le préremplissage est facultatif */ });
     return () => {
       active = false;
     };
@@ -47,7 +50,9 @@ export default function CandidateOrientationPage() {
       Object.entries(values).map(([key, value]) => [key, value.trim() || null]),
     );
     try {
-      setResult(await requestOrientation(payload, token));
+      const saved = await saveCandidateOrientationProfile(payload, token);
+      setValues(Object.fromEntries(Object.entries(saved).map(([key, value]) => [key, value || ""])) as ProfileValues);
+      setResult(await requestOrientation(saved, token));
     } catch (err) {
       setError(describeError(err));
     } finally {

@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.models import Conversation, ConversationProfile, GuestSession, Message
+from app.db.models import Conversation, ConversationProfile, GuestSession, Message, User
 from app.services.guest_session_service import (
     hash_token,
     is_guest_session_expired,
@@ -160,6 +160,13 @@ def handle_chat_message(
         message,
         first_message=not prior_context,
     )
+    if candidate_id is not None:
+        candidate = db.get(User, candidate_id)
+        saved_profile = candidate.orientation_profile if candidate else None
+        if isinstance(saved_profile, dict):
+            # The saved candidate profile is the baseline; facts from this
+            # conversation take precedence when the candidate has updated them.
+            profile = {**saved_profile, **profile}
 
     # 5. Réponse via l'agent SA-62. La recherche documentaire SA-83 est un
     # outil de l'agent et ne remplace ni son garde ni ses autres outils.

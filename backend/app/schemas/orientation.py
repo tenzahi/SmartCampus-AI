@@ -69,3 +69,23 @@ class ChatProfilePrefill(BaseModel):
     domaine_souhaite: str | None = None
     moyenne: float | None = None
     source_conversation_id: str | None = None
+
+
+class CandidateOrientationProfile(BaseModel):
+    """Profil d'orientation privé au candidat connecté."""
+
+    diplome: str | None = Field(**_FIELD)
+    specialite: str | None = Field(**_FIELD)
+    niveau_etudes: str | None = Field(**_FIELD)
+    etablissement_origine: str | None = Field(**_FIELD)
+    competences: str | None = Field(default=None, max_length=1000)
+    objectifs_academiques: str | None = Field(default=None, max_length=1000)
+    objectifs_professionnels: str | None = Field(default=None, max_length=1000)
+    domaine_souhaite: str | None = Field(**_FIELD)
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _strip_profile(cls, value):
+        if isinstance(value, str):
+            return value.strip() or None
+        return value

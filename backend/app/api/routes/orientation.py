@@ -6,10 +6,29 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import require_candidate
 from app.db.models import Conversation, ConversationProfile, GuestSession, User
 from app.db.session import get_db
-from app.schemas.orientation import ChatProfilePrefill, OrientationRequest, OrientationResponse
+from app.schemas.orientation import CandidateOrientationProfile, ChatProfilePrefill, OrientationRequest, OrientationResponse
 from app.services.orientation_service import recommend
 
 router = APIRouter(prefix="/api/orientation", tags=["orientation"])
+
+
+@router.get("/profile", response_model=CandidateOrientationProfile)
+def get_orientation_profile(current_user: User = Depends(require_candidate)):
+    """Retourne uniquement le profil d'orientation du candidat authentifié."""
+    return current_user.orientation_profile or {}
+
+
+@router.put("/profile", response_model=CandidateOrientationProfile)
+def save_orientation_profile(
+    payload: CandidateOrientationProfile,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_candidate),
+):
+    current_user.orientation_profile = payload.model_dump()
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+    return current_user.orientation_profile
 
 
 @router.post("/recommendations", response_model=OrientationResponse)
@@ -19,7 +38,12 @@ def get_recommendations(
     current_user: User = Depends(require_candidate),
 ):
     """Recommandations fondées sur le catalogue réel ; le profil n'est pas conservé."""
-    return recommend(db, payload)
+    saved = current_user.orientation_profile or {}
+    merged = payload.model_copy(update={
+        key: value if value is not None else saved.get(key)
+        for key, value in saved.items()
+    })
+    return recommend(db, merged)
 
 
 @router.get("/chat-profile", response_model=ChatProfilePrefill)

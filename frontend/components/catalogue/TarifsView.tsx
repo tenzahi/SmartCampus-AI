@@ -15,6 +15,7 @@ export default function TarifsView({ formationsBasePath }: { formationsBasePath:
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [etablissement, setEtablissement] = useState("");
 
   const load = useCallback(async () => {
     setError(null);
@@ -56,9 +57,18 @@ export default function TarifsView({ formationsBasePath }: { formationsBasePath:
         formation: data.formations.find((f) => f.id === formationId) ?? null,
         tarifs,
       }))
-      .filter((group) => !needle || (group.formation?.nom.toLowerCase().includes(needle) ?? false))
+      .filter(
+        (group) =>
+          (!needle || (group.formation?.nom.toLowerCase().includes(needle) ?? false)) &&
+          (!etablissement || group.formation?.etablissement === etablissement),
+      )
       .sort((a, b) => (a.formation?.nom ?? "~").localeCompare(b.formation?.nom ?? "~"));
-  }, [data, filter]);
+  }, [data, filter, etablissement]);
+
+  const etablissements = useMemo(
+    () => [...new Set((data?.formations ?? []).map((f) => f.etablissement))].sort(),
+    [data],
+  );
 
   return (
     <section aria-labelledby="tarifs-title" className="space-y-6">
@@ -73,12 +83,29 @@ export default function TarifsView({ formationsBasePath }: { formationsBasePath:
         </EmptyBlock>
       ) : (
         <>
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            Les tarifs sont donnés à titre indicatif et doivent être confirmés auprès de l&apos;administration de l&apos;établissement.
+          </p>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-[240px] flex-1">
               <label htmlFor="tarifs-filter" className="mb-1 block text-xs font-semibold text-slate-600">Filtrer par formation</label>
               <input id="tarifs-filter" type="search" value={filter} onChange={(e) => setFilter(e.target.value)}
                 placeholder="Nom de la formation"
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+            </div>
+            <div className="min-w-[180px]">
+              <label htmlFor="tarifs-etab" className="mb-1 block text-xs font-semibold text-slate-600">Établissement</label>
+              <select
+                id="tarifs-etab"
+                value={etablissement}
+                onChange={(e) => setEtablissement(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              >
+                <option value="">Tous</option>
+                {etablissements.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
             </div>
             <button type="button" onClick={() => void load()}
               className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50">
@@ -127,7 +154,7 @@ export default function TarifsView({ formationsBasePath }: { formationsBasePath:
                             {tarif.description && <p className="text-xs text-slate-500">{tarif.description}</p>}
                           </td>
                           <td className="py-3 pr-3 font-extrabold text-indigo-700">{formatMontant(tarif.montant, tarif.devise)}</td>
-                          <td className="py-3 pr-3 text-slate-600">{tarif.modalite_paiement?.trim() || <em className="text-slate-400">{NOT_PROVIDED}</em>}</td>
+                          <td className="py-3 pr-3 text-slate-600">{tarif.modalite_paiement?.trim() || <em className="text-slate-400">Modalités de paiement à confirmer auprès de l&apos;administration.</em>}</td>
                           <td className="py-3 text-xs text-slate-500">
                             {tarif.annee_academique && <span className="block">Année {tarif.annee_academique}</span>}
                             {validityLabel(tarif.date_debut_validite, tarif.date_fin_validite) ?? (!tarif.annee_academique && <em>{NOT_PROVIDED}</em>)}
