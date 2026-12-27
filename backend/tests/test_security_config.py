@@ -89,7 +89,12 @@ EXPECTED_BASE_TABLES = {
     "messages",
 }
 EXPECTED_DOCUMENT_TABLES = {"documents", "document_chunks"}
-EXPECTED_AGENT_TABLES = {"agent_tool_configs", "agent_tool_calls"}   # SA-67
+EXPECTED_AGENT_TABLES = {"agent_tool_configs", "agent_tool_calls"} 
+EXPECTED_FEEDBACK_TABLES = {
+    "message_feedbacks",
+    "feedback_analysis_runs",
+    "feedback_analysis_items",
+}  # SA-67
 EXPECTED_TABLES = (
     EXPECTED_BASE_TABLES
     | {
@@ -106,6 +111,7 @@ EXPECTED_TABLES = (
     | EXPECTED_DOCUMENT_TABLES
     | EXPECTED_INTERVIEW_TABLES
     | EXPECTED_AGENT_TABLES
+    | EXPECTED_FEEDBACK_TABLES
 )
 
 
@@ -317,6 +323,9 @@ def test_alembic_charge_le_metadata_complet():
         "Message",
         "Document",
         "DocumentChunk",
+        "MessageFeedback",
+        "FeedbackAnalysisRun",
+        "FeedbackAnalysisItem",
     }
     assert models.User.__tablename__ == "users"
     assert models.GuestSession.__tablename__ == "guest_sessions"
