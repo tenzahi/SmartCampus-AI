@@ -18,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.agent.registry import ToolContext, ToolSpec, register
 from app.services.document_search import rechercher_passages
+from app.services.rag_client import Passage, merge_passages, rag_enabled, retrieve_passages
 
 logger = logging.getLogger(__name__)
 
@@ -182,6 +183,33 @@ class RechercheArgs(BaseModel):
 
 
 def rechercher_documents(args: RechercheArgs, ctx: ToolContext) -> dict:
+    # SA-83: use the shared RAG service when configured. Keep the existing
+    # SmartCampus document search as a fallback for installations without it.
+    if rag_enabled():
+        passages_rag = retrieve_passages(args.question, etablissement=args.etablissement)
+        if passages_rag:
+            ctx.rag_passages, passages_for_call = merge_passages(ctx.rag_passages, passages_rag)
+            return {
+                "statut": "ok",
+                "passages": [
+                    {
+                        "numero": p.numero,
+                        "source": p.document,
+                        "page": p.page,
+                        "etablissement": p.etablissement,
+                        "programme": p.programme,
+                        "contenu": p.contenu[:MAX_CARACTERES_PASSAGE],
+                    }
+                    for p in passages_for_call
+                ],
+            }
+        logger.error(
+            "RAG service returned no passages for question=%r etablissement=%r; "
+            "falling back to the backend document search",
+            args.question,
+            args.etablissement,
+        )
+
     if ctx.db is None:
         return {**NON_DISPONIBLE, "raison": "base documentaire indisponible"}
     try:
@@ -197,16 +225,31 @@ def rechercher_documents(args: RechercheArgs, ctx: ToolContext) -> dict:
         return {**NON_DISPONIBLE, "raison": "recherche documentaire indisponible"}
     if not passages:
         return dict(NON_DISPONIBLE)
+    passages_local = [
+        Passage(
+            numero=i,
+            document=str(p.get("titre_document", "")),
+            page=p.get("page"),
+            etablissement=str(p.get("etablissement", "")),
+            programme=p.get("programme"),
+            score=float(p.get("score", 0.0)),
+            contenu=str(p.get("contenu", "")),
+        )
+        for i, p in enumerate(passages, start=1)
+    ]
+    ctx.rag_passages, passages_for_call = merge_passages(ctx.rag_passages, passages_local)
     return {
         "statut": "ok",
         "passages": [
             {
-                "numero": i,
-                "source": p["titre_document"],
-                "etablissement": p["etablissement"],
-                "contenu": (p["contenu"] or "")[:MAX_CARACTERES_PASSAGE],
+                "numero": passage.numero,
+                "source": passage.document,
+                "page": passage.page,
+                "etablissement": passage.etablissement,
+                "programme": passage.programme,
+                "contenu": passage.contenu[:MAX_CARACTERES_PASSAGE],
             }
-            for i, p in enumerate(passages, start=1)
+            for passage in passages_for_call
         ],
     }
 

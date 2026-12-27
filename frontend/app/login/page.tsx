@@ -5,6 +5,7 @@ import { login } from "@/lib/api";
 import { useAuth } from "@/lib/AuthContext";
 import Link from "next/link";
 import { claimGuestSessionForCandidate } from "@/lib/guestSession";
+import { buildRegisterHref, sanitizeNext } from "@/lib/nextRedirect";
 
 function subscribeToGuestSession(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -30,6 +31,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRegistered = searchParams.get("registered") === "true";
+  const nextPath = sanitizeNext(searchParams.get("next"));
   const { loginUser, token, role, user, isLoading } = useAuth();
   const guestSessionAvailable = useSyncExternalStore(
     subscribeToGuestSession,
@@ -49,11 +51,11 @@ function LoginContent() {
     if (isLoading) return;
     if (!token || !role) return;
     const destination =
-      role === "candidate" ? "/candidate/dashboard" :
+      role === "candidate" ? (nextPath ?? "/candidate/dashboard") :
       role === "responsable_nau" ? "/responsable/dashboard" :
       role === "admin" ? "/admin/dashboard" : null;
     if (destination) router.replace(destination);
-  }, [isLoading, token, role, router]);
+  }, [isLoading, token, role, router, nextPath]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,7 +73,7 @@ function LoginContent() {
       }
       const r: string = role;
       const destination =
-        r === "candidate" ? "/candidate/dashboard" :
+        r === "candidate" ? (nextPath ?? "/candidate/dashboard") :
         r === "responsable_nau" ? "/responsable/dashboard" :
         "/admin/dashboard";
       const profile = data.user ?? {
@@ -312,7 +314,7 @@ function LoginContent() {
             <div className="text-center mt-6">
               <p className="text-sm text-slate-500">
                 Vous n&apos;avez pas de compte ?{" "}
-                <Link href="/register" className="font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
+                <Link href={buildRegisterHref(nextPath)} className="font-bold text-indigo-600 hover:text-indigo-800 transition-colors">
                   Créer un compte
                 </Link>
               </p>

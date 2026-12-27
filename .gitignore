@@ -5,6 +5,11 @@ __pycache__/
 .venv/
 venv/
 .env
+backend/.env.test
+backend/.env.docker-test
+frontend/.playwright-sa81-credentials.json
+frontend/test-results/
+frontend/playwright-report/
 
 # Node.js
 node_modules/

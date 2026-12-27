@@ -1,6 +1,8 @@
 import pytest
+from datetime import datetime, timedelta, timezone
+from jose import jwt
 
-from app.core.security import decode_access_token
+from app.core.security import ALGORITHM, SECRET_KEY, decode_access_token
 from app.core.config import settings
 from app.services import chat_service
 from app.services.specialite_service import SpecialiteService
@@ -175,6 +177,23 @@ def test_payload_chat_invalide_et_endpoints_prives(epic23_app, fake_redis):
         ).status_code
         == 401
     )
+
+
+def test_jwt_expire_refuse_sur_auth_et_historique(epic23_app, fake_redis):
+    client = epic23_app(fake_redis)
+    expired_token = jwt.encode(
+        {
+            "sub": "1",
+            "role": "candidate",
+            "exp": datetime.now(timezone.utc) - timedelta(seconds=5),
+        },
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+    headers = {"Authorization": f"Bearer {expired_token}"}
+
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+    assert client.get("/api/conversations", headers=headers).status_code == 401
 
 
 def test_merge_refuse_sans_consentement(epic23_app, fake_redis):

@@ -8,8 +8,17 @@ import WorkspaceIcon from "@/components/WorkspaceIcon";
 import { useAuth } from "@/lib/AuthContext";
 import {
   CandidateConversationDetail as ConversationDetail,
+  FeedbackReasonCode,
+  MessageFeedback,
   getMyConversation,
+  upsertMessageFeedback,
 } from "@/lib/api";
+
+const FEEDBACK_REASON_OPTIONS: { value: FeedbackReasonCode; label: string }[] = [
+  { value: "incorrect", label: "Réponse incorrecte" },
+  { value: "incomplete", label: "Réponse incomplète" },
+  { value: "irrelevant", label: "Réponse non pertinente" },
+];
 
 export default function CandidateConversationDetail({
   id,
@@ -23,6 +32,10 @@ export default function CandidateConversationDetail({
     conversation?: ConversationDetail;
     error?: string;
   } | null>(null);
+  const [feedbackDrafts, setFeedbackDrafts] = useState<Record<number, { reason_code: FeedbackReasonCode | ""; comment: string }>>({});
+  const [feedbackSavingId, setFeedbackSavingId] = useState<number | null>(null);
+  const [feedbackErrors, setFeedbackErrors] = useState<Record<number, string>>({});
+  const [feedbackOpenId, setFeedbackOpenId] = useState<number | null>(null);
 
   // Récupération du nom du candidat connecté
   const authUser = user as unknown as Record<string, unknown> | null;
@@ -96,6 +109,91 @@ export default function CandidateConversationDetail({
         message.role === "user" ||
         message.role === "assistant"
     ) ?? [];
+
+  const updateMessageFeedback = (messageId: number, feedback: MessageFeedback | null) => {
+    setResult((previous) => {
+      if (!previous?.conversation) return previous;
+      return {
+        ...previous,
+        conversation: {
+          ...previous.conversation,
+          messages: previous.conversation.messages.map((message) =>
+            message.id === messageId ? { ...message, feedback } : message
+          ),
+        },
+      };
+    });
+  };
+
+  const getFeedbackDraft = (messageId: number, feedback?: MessageFeedback | null) => {
+    const draft = feedbackDrafts[messageId];
+    if (draft) return draft;
+    return {
+      reason_code: feedback?.reason_code ?? "",
+      comment: feedback?.comment ?? "",
+    };
+  };
+
+  const setFeedbackDraft = (
+    messageId: number,
+    patch: Partial<{ reason_code: FeedbackReasonCode | ""; comment: string }>,
+    currentFeedback?: MessageFeedback | null
+  ) => {
+    setFeedbackDrafts((previous) => {
+      const current = previous[messageId] ?? {
+        reason_code: currentFeedback?.reason_code ?? "",
+        comment: currentFeedback?.comment ?? "",
+      };
+      return { ...previous, [messageId]: { ...current, ...patch } };
+    });
+  };
+
+  const submitFeedback = async (
+    messageId: number,
+    rating: "useful" | "not_useful",
+    currentFeedback?: MessageFeedback | null
+  ) => {
+    if (!token) return;
+    const draft = getFeedbackDraft(messageId, currentFeedback);
+    if (rating === "not_useful" && !draft.reason_code) {
+      setFeedbackErrors((previous) => ({ ...previous, [messageId]: "Veuillez sélectionner un motif." }));
+      setFeedbackOpenId(messageId);
+      return;
+    }
+    setFeedbackSavingId(messageId);
+    setFeedbackErrors((previous) => ({ ...previous, [messageId]: "" }));
+    try {
+      const saved = await upsertMessageFeedback(
+        messageId,
+        rating === "useful"
+          ? { rating }
+          : { rating, reason_code: draft.reason_code as FeedbackReasonCode, comment: draft.comment || null },
+        token
+      );
+      updateMessageFeedback(messageId, {
+        rating: saved.rating,
+        reason_code: saved.reason_code,
+        comment: saved.comment,
+      });
+      if (rating === "useful") {
+        setFeedbackOpenId(null);
+        setFeedbackDrafts((previous) => ({ ...previous, [messageId]: { reason_code: "", comment: "" } }));
+      } else {
+        setFeedbackOpenId(null);
+        setFeedbackDrafts((previous) => ({
+          ...previous,
+          [messageId]: { reason_code: saved.reason_code ?? "", comment: saved.comment ?? "" },
+        }));
+      }
+    } catch (submitError) {
+      setFeedbackErrors((previous) => ({
+        ...previous,
+        [messageId]: submitError instanceof Error ? submitError.message : "Impossible d'enregistrer votre avis.",
+      }));
+    } finally {
+      setFeedbackSavingId(null);
+    }
+  };
 
   return (
     <CandidatePage
@@ -293,6 +391,98 @@ export default function CandidateConversationDetail({
                               {message.content}
                             </p>
                           </div>
+
+                          {!isUser && (
+                            <div className="mt-2 rounded-2xl border border-slate-100 bg-slate-50/80 px-3 py-2.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-[11px] font-medium text-slate-500">Cette réponse vous a-t-elle aidé ?</span>
+                                <button
+                                  type="button"
+                                  aria-pressed={message.feedback?.rating === "useful"}
+                                  disabled={feedbackSavingId === message.id}
+                                  onClick={() => void submitFeedback(message.id, "useful", message.feedback ?? null)}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                    message.feedback?.rating === "useful"
+                                      ? "border-indigo-200 bg-indigo-600 text-white"
+                                      : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700"
+                                  } disabled:cursor-not-allowed disabled:opacity-60`}
+                                >
+                                  <span aria-hidden="true">👍</span>
+                                  Utile
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-pressed={message.feedback?.rating === "not_useful"}
+                                  disabled={feedbackSavingId === message.id}
+                                  onClick={() => {
+                                    setFeedbackOpenId(message.id);
+                                    setFeedbackDraft(message.id, {}, message.feedback ?? null);
+                                    setFeedbackErrors((previous) => ({ ...previous, [message.id]: "" }));
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                    message.feedback?.rating === "not_useful"
+                                      ? "border-rose-200 bg-rose-50 text-rose-700"
+                                      : "border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:text-rose-700"
+                                  } disabled:cursor-not-allowed disabled:opacity-60`}
+                                >
+                                  <span aria-hidden="true">👎</span>
+                                  Pas utile
+                                </button>
+                                {feedbackSavingId === message.id && <span className="text-[11px] text-slate-400">Enregistrement...</span>}
+                                {feedbackSavingId !== message.id && message.feedback && <span className="text-[11px] text-emerald-600">Avis enregistré</span>}
+                              </div>
+
+                              {(feedbackOpenId === message.id || message.feedback?.rating === "not_useful") && (
+                                <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+                                  <p className="text-[11px] font-medium text-slate-600">Dites-nous ce qui n&apos;allait pas (facultatif pour le commentaire)</p>
+                                  <label className="block">
+                                    <span className="mb-1 block text-[11px] text-slate-500">Motif</span>
+                                    <select
+                                      value={getFeedbackDraft(message.id, message.feedback ?? null).reason_code}
+                                      onChange={(event) =>
+                                        setFeedbackDraft(
+                                          message.id,
+                                          { reason_code: event.target.value as FeedbackReasonCode | "" },
+                                          message.feedback ?? null
+                                        )
+                                      }
+                                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition focus:border-indigo-300 focus:ring-4 focus:ring-indigo-50"
+                                    >
+                                      <option value="">Sélectionner un motif</option>
+                                      {FEEDBACK_REASON_OPTIONS.map((option) => (
+                                        <option key={option.value} value={option.value}>{option.label}</option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <label className="block">
+                                    <span className="mb-1 block text-[11px] text-slate-500">Commentaire (facultatif)</span>
+                                    <textarea
+                                      value={getFeedbackDraft(message.id, message.feedback ?? null).comment}
+                                      onChange={(event) => setFeedbackDraft(message.id, { comment: event.target.value }, message.feedback ?? null)}
+                                      rows={2}
+                                      maxLength={1000}
+                                      placeholder="Précisez ce qui peut être amélioré..."
+                                      className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-300 focus:ring-4 focus:ring-indigo-50"
+                                    />
+                                  </label>
+                                  {feedbackErrors[message.id] && <p className="text-[11px] text-rose-600" role="alert">{feedbackErrors[message.id]}</p>}
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={feedbackSavingId === message.id}
+                                      onClick={() => void submitFeedback(message.id, "not_useful", message.feedback ?? null)}
+                                      className="inline-flex items-center rounded-full bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                      Envoyer l&apos;avis
+                                    </button>
+                                    {feedbackOpenId === message.id && message.feedback?.rating !== "not_useful" && (
+                                      <button type="button" onClick={() => setFeedbackOpenId(null)} className="text-[11px] font-medium text-slate-500 hover:text-slate-700">Annuler</button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </li>
                     );

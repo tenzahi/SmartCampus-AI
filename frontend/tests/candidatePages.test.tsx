@@ -7,6 +7,8 @@ const apiMocks = vi.hoisted(() => ({
   bookCandidateAppointment: vi.fn(),
   cancelCandidateAppointment: vi.fn(),
   getLatestCompanionConversation: vi.fn(),
+  getCandidateOrientationProfile: vi.fn(),
+  saveCandidateOrientationProfile: vi.fn(),
   listAvailableAppointmentSlots: vi.fn(),
   listCandidateAppointments: vi.fn(),
   sendCompanionMessage: vi.fn(),
@@ -28,6 +30,7 @@ vi.mock("@/components/WorkspaceLayout", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMocks,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import CandidateAppointmentsPage from "@/app/candidate/appointments/page";
@@ -64,6 +67,11 @@ describe("candidate feature routes", () => {
     apiMocks.bookCandidateAppointment.mockResolvedValue({ id: 4 });
     apiMocks.cancelCandidateAppointment.mockResolvedValue({ id: 4 });
     apiMocks.getLatestCompanionConversation.mockResolvedValue(null);
+    apiMocks.getCandidateOrientationProfile.mockResolvedValue({
+      diplome: null, specialite: null, niveau_etudes: null, etablissement_origine: null,
+      competences: null, objectifs_academiques: null, objectifs_professionnels: null, domaine_souhaite: null,
+    });
+    apiMocks.saveCandidateOrientationProfile.mockImplementation(async (profile) => profile);
     apiMocks.sendCompanionMessage.mockResolvedValue({
       conversation_id: "existing-sa76-conversation",
       state: "collecting",
@@ -86,6 +94,19 @@ describe("candidate feature routes", () => {
 
     expect(screen.getByText("Candidate Test")).toBeInTheDocument();
     expect(screen.getByText("candidate@example.com")).toBeInTheDocument();
+  });
+
+  it("loads and saves the candidate orientation profile", async () => {
+    const user = userEvent.setup();
+    render(<CandidateProfilePage />);
+    const diploma = await screen.findByLabelText(/Diplôme obtenu ou préparé/i);
+    await user.type(diploma, "Baccalauréat mathématiques");
+    await user.click(screen.getByRole("button", { name: /Enregistrer mon profil/i }));
+    await waitFor(() => expect(apiMocks.saveCandidateOrientationProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ diplome: "Baccalauréat mathématiques" }),
+      "candidate-token",
+    ));
+    expect(await screen.findByRole("status")).toHaveTextContent(/profil d’orientation a été enregistré/i);
   });
 
   it("reuses the SA-76 pre-registration panel", () => {
@@ -366,6 +387,9 @@ describe("candidate feature routes", () => {
     expect(await screen.findByText("Visio")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Réserver ce créneau" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Confirmer la réservation" }),
     );
 
     await waitFor(() => {

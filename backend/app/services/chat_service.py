@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.models import Conversation, ConversationProfile, GuestSession, Message
+from app.db.models import Conversation, ConversationProfile, GuestSession, Message, User
 from app.services.guest_session_service import (
     hash_token,
     is_guest_session_expired,
@@ -25,6 +25,7 @@ from app.services.llm_client import LLMUnavailableError
 import app.agent  # noqa: F401  (enregistre les outils dans le registre)
 from app.agent.orchestrator import run_agent
 from app.agent.registry import ToolContext
+from app.services.rag_client import extract_clarification_questions, sources_from_answer
 from app.services.profile_extractor import extract_profile_updates, merge_profile
 
 
@@ -159,27 +160,61 @@ def handle_chat_message(
         message,
         first_message=not prior_context,
     )
+    if candidate_id is not None:
+        candidate = db.get(User, candidate_id)
+        saved_profile = candidate.orientation_profile if candidate else None
+        if isinstance(saved_profile, dict):
+            # The saved candidate profile is the baseline; facts from this
+            # conversation take precedence when the candidate has updated them.
+            profile = {**saved_profile, **profile}
 
-    # 5. Génération de la réponse par le LLM (gemma4:e4b via Ollama, choisi dans SA-33)
+    # 5. Réponse via l'agent SA-62. La recherche documentaire SA-83 est un
+    # outil de l'agent et ne remplace ni son garde ni ses autres outils.
+    tool_context = ToolContext(
+        db=db,
+        redis=redis,
+        conv_id=conv_id_str,
+        role="candidate" if candidate_id is not None else "visiteur",
+        profile=profile,
+        rag_passages=[],
+    )
+    degraded = False
     try:
-        tool_context = ToolContext(
-            db=db,
-            redis=redis,
-            conv_id=conv_id_str,
-            role="candidate" if candidate_id is not None else "visiteur",
-        )
         answer = generate_answer(context, profile, tool_context=tool_context)
     except LLMUnavailableError:
         answer = "Désolé, je ne peux pas répondre pour le moment. Réessayez dans quelques instants."
-    # 6. Sauvegarder la réponse de l'assistant
+        degraded = True
+    passages = tool_context.rag_passages or []
+    sources = sources_from_answer(answer, passages)
+    clarification_questions = [] if degraded else extract_clarification_questions(answer)
+
+    # 6. Garder le texte complet dans Redis et persister les métadonnées SA-83
+    # dans PostgreSQL pour l'historique candidat.
     push_message(redis, conv_id_str, "assistant", answer)
-    db_reply = Message(conversation_id=conv.id, role="assistant", content=answer)
+    db_reply = Message(
+        conversation_id=conv.id,
+        role="assistant",
+        content=answer,
+        metadata_={
+            "sources": sources,
+            "clarification_questions": clarification_questions,
+            "degraded": degraded,
+            "rag_used": bool(passages),
+        },
+    )
     db.add(db_reply)
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
+    db.refresh(db_reply)
 
     return {
         "conversation_id": conv_id_str,
         "answer": answer,
-        "context_size": len(context)
+        "context_size": len(context),
+        "assistant_message_id": db_reply.id,
+        "sources": sources,
+        "rag_used": bool(passages),
+        "needs_clarification": bool(clarification_questions),
+        "clarification_questions": clarification_questions,
+        "degraded": degraded,
     }

@@ -39,3 +39,19 @@ class DocumentResponse(BaseModel):
     uploaded_by: int | None
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentIndexation(BaseModel):
+    document_id: int
+    chunks_actifs: int
+    derniere_indexation: datetime | None = None
+
+
+class IndexationSuivi(BaseModel):
+    total_documents: int
+    a_jour: int
+    en_attente: int
+    en_echec: int
+    chunks_actifs: int
+    derniere_indexation: datetime | None = None
+    documents: list[DocumentIndexation]

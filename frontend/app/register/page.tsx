@@ -1,4 +1,5 @@
 "use client";
+import { buildLoginHref } from "@/lib/nextRedirect";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { register } from "@/lib/api";
@@ -35,7 +36,8 @@ export default function RegisterPage() {
       await register(email, password, fullName);
       
       // Succès : On redirige vers le login avec un message
-      router.push("/login?registered=true");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(buildLoginHref(next, { registered: "true" }));
       
     } catch (err: unknown) {
       setError(

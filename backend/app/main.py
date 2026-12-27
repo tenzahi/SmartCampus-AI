@@ -16,6 +16,9 @@ from app.api.routes.auth import admin_router, users_router, router as auth_route
 from app.api.routes.chat_sessions import router as chat_sessions_router
 from app.api.routes.chat import router as chat_router
 from app.api.routes.conversations import router as conversations_router
+from app.api.routes.feedbacks import router as feedbacks_router
+from app.api.routes.feedback_analysis import router as feedback_analysis_router
+from app.api.routes.feedback_analytics import router as feedback_analytics_router
 from app.api.routes.documents import router as documents_router
 from app.api.routes.equivalences import router as equivalences_router
 from app.api.routes.preinscriptions import router as preinscriptions_router
@@ -23,6 +26,8 @@ from app.api.routes.appointments import router as appointments_router
 from app.api.routes.companion import router as companion_router
 from app.api.routes.evaluation_criteria import router as evaluation_criteria_router
 from app.api.routes.interview_evaluation import router as interview_evaluation_router
+from app.api.routes.interview_candidate_report import router as interview_candidate_report_router
+from app.api.routes.orientation import router as orientation_router
 from app.api.routes.interview_question import router as interview_question_router
 from app.api.routes.interview_session import router as interview_session_router
 from app.api.routes.agent_tools import router as agent_tools_router
@@ -337,10 +342,12 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://192.168.100.77:3000",
-    ],
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://192.168.100.77:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -386,6 +393,9 @@ app.include_router(users_router)
 app.include_router(chat_sessions_router)
 app.include_router(chat_router)
 app.include_router(conversations_router)
+app.include_router(feedbacks_router)
+app.include_router(feedback_analysis_router)
+app.include_router(feedback_analytics_router)
 app.include_router(documents_router)
 app.include_router(equivalences_router)
 app.include_router(preinscriptions_router)
@@ -398,3 +408,5 @@ app.include_router(evaluation_criteria_router)
 app.include_router(interview_question_router)
 app.include_router(interview_session_router)
 app.include_router(interview_evaluation_router)
+app.include_router(interview_candidate_report_router)
+app.include_router(orientation_router)
