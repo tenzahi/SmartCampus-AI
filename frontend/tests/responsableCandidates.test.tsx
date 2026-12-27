@@ -7,7 +7,7 @@ const apiMocks = vi.hoisted(() => ({
   decidePreinscription: vi.fn(),
   getPreinscriptionForReview: vi.fn(),
   listFormations: vi.fn(),
-  listPreinscriptionsForReview: vi.fn(),
+  listAllPreinscriptionsForReview: vi.fn(),
   listSpecialites: vi.fn(),
 }));
 const authMocks = vi.hoisted(() => ({ useAuth: vi.fn() }));
@@ -75,7 +75,7 @@ describe("responsable candidate dossier navigation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authMocks.useAuth.mockReturnValue({ token: "responsable-token", role: "responsable_nau" });
-    apiMocks.listPreinscriptionsForReview.mockResolvedValue([preinscription]);
+    apiMocks.listAllPreinscriptionsForReview.mockResolvedValue([preinscription]);
     apiMocks.listFormations.mockResolvedValue([{ id: 3, nom: "Formation test", etablissement: "IIT", niveau: "Ingénieur", description: null }]);
     apiMocks.listSpecialites.mockResolvedValue([]);
   });
@@ -90,6 +90,33 @@ describe("responsable candidate dossier navigation", () => {
 
     await user.click(candidate);
     expect(candidate).toHaveAttribute("href", "/responsable/candidates/12");
+  });
+
+  it("compte les dossiers par statut et filtre par statut, recherche et formation", async () => {
+    const user = userEvent.setup();
+    apiMocks.listFormations.mockResolvedValue([
+      { id: 3, nom: "Formation test", etablissement: "IIT", niveau: "Ingénieur", description: null },
+      { id: 4, nom: "Marketing", etablissement: "ISB", niveau: "Licence", description: null },
+    ]);
+    apiMocks.listAllPreinscriptionsForReview.mockResolvedValue([
+      preinscription,
+      { ...preinscription, id: 13, programme_id: 4, first_name: "Sami", email: "sami@example.com", status: "accepted" },
+    ]);
+    render(<ResponsableCandidatesPage />);
+
+    // Par défaut, seuls les dossiers soumis sont affichés.
+    expect(await screen.findByRole("link", { name: "Nadia Test" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sami Test" })).not.toBeInTheDocument();
+    expect(screen.getByText("Dossiers acceptés").parentElement).toHaveTextContent("1");
+
+    await user.selectOptions(screen.getByLabelText("Statut"), "");
+    expect(screen.getByRole("link", { name: "Sami Test" })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Rechercher un candidat"), "SAMI");
+    expect(screen.queryByRole("link", { name: "Nadia Test" })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Formation"), "3");
+    expect(screen.getByText("Aucune demande ne correspond à ces critères.")).toBeInTheDocument();
   });
 
   it("navigates from the row without triggering a decision", async () => {

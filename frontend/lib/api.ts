@@ -208,6 +208,19 @@ export type Tarif = {
   date_fin_validite: string | null;
 };
 
+export type TarifPayload = {
+  programme_id?: number | null;
+  montant: number;
+  devise: string;
+  type_frais: string;
+  description?: string | null;
+  annee_academique: string;
+  modalite_paiement?: string | null;
+  statut_publication: string;
+  date_debut_validite?: string | null;
+  date_fin_validite?: string | null;
+};
+
 export type ConditionAdmission = {
   id: number;
   programme_id: number | null;
@@ -348,6 +361,23 @@ export async function listTarifs(token: string) {
   return apiFetch<Tarif[]>("/tarifs", { method: "GET" }, token);
 }
 
+// Administration : inclut les brouillons, les archives et les tarifs expirés.
+export async function listAllTarifs(token: string) {
+  return apiFetch<Tarif[]>("/api/tarifs?limit=500", { method: "GET" }, token);
+}
+
+export async function createTarif(payload: TarifPayload, token: string) {
+  return apiFetch<Tarif>("/api/tarifs", { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export async function updateTarif(tarifId: number, payload: Partial<TarifPayload>, token: string) {
+  return apiFetch<Tarif>(`/api/tarifs/${tarifId}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export async function deleteTarif(tarifId: number, token: string) {
+  return apiFetch<{ detail?: string }>(`/api/tarifs/${tarifId}`, { method: "DELETE" }, token);
+}
+
 export async function listConditionsAdmission(token: string) {
   return apiFetch<ConditionAdmission[]>("/api/conditions-admission?actif=true&limit=500", { method: "GET" }, token);
 }
@@ -418,6 +448,30 @@ export async function listPreinscriptionsForReview(
     { method: "GET" },
     token,
   );
+}
+
+const REVIEW_STATUSES = ["submitted", "under_review", "accepted", "rejected"] as const;
+const REVIEW_PAGE_SIZE = 100;
+
+/** Tous les dossiers déposés (hors brouillons), en parcourant chaque page de l'API. */
+export async function listAllPreinscriptionsForReview(token: string) {
+  const parStatut = await Promise.all(
+    REVIEW_STATUSES.map(async (status) => {
+      const items: Preinscription[] = [];
+      for (;;) {
+        const page = await apiFetch<Preinscription[]>(
+          `/api/preinscriptions/review?status_filter=${status}&skip=${items.length}&limit=${REVIEW_PAGE_SIZE}`,
+          { method: "GET" },
+          token,
+        );
+        items.push(...page);
+        if (page.length < REVIEW_PAGE_SIZE) return items;
+      }
+    }),
+  );
+  return parStatut
+    .flat()
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
 }
 
 export async function getPreinscriptionForReview(
