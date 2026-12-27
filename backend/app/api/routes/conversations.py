@@ -12,6 +12,18 @@ from app.db.session import get_db
 router = APIRouter(prefix="/api/conversations", tags=["conversations"])
 
 
+def _assistant_extras(message: Message) -> dict:
+    """Return SA-83 metadata for assistant messages only."""
+    if message.role != "assistant":
+        return {}
+    meta = message.metadata_ if isinstance(message.metadata_, dict) else {}
+    return {
+        "sources": meta.get("sources") or [],
+        "clarification_questions": meta.get("clarification_questions") or [],
+        "degraded": bool(meta.get("degraded", False)),
+    }
+
+
 def _display_title(title: str | None, first_user_message: str | None) -> str | None:
     if title and title.strip():
         return title
@@ -134,6 +146,7 @@ def get_my_conversation(
                     if message.id in feedback_by_message_id
                     else None
                 ),
+                **_assistant_extras(message),
             }
             for message in messages
         ],

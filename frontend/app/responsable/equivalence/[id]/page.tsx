@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, FileText, History, XCircle } from "lucide-react";
-import { use, useEffect, useState } from "react";
+import { Suspense, use, useEffect, useState } from "react";
 import ResponsablePage from "@/components/ResponsablePage";
 import { useAuth } from "@/lib/AuthContext";
 import {
@@ -26,7 +26,7 @@ function reportStatusClass(status: string) {
   return "bg-amber-50 text-amber-700";
 }
 
-export default function ResponsableEquivalenceDetailPage({
+function ResponsableEquivalenceDetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -196,5 +196,31 @@ export default function ResponsableEquivalenceDetailPage({
         </div>
       )}
     </ResponsablePage>
+  );
+}
+
+export default function ResponsableEquivalenceDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-label="Chargement du dossier d'équivalence"
+          className="min-h-[50vh] px-4 py-6 sm:px-6"
+        >
+          <span className="sr-only">Chargement du dossier d&apos;équivalence…</span>
+          <div aria-hidden="true" className="mx-auto max-w-6xl animate-pulse space-y-4">
+            <div className="h-7 w-48 rounded-lg bg-slate-200" />
+            <div className="h-32 rounded-2xl border border-slate-200 bg-white" />
+          </div>
+        </div>
+      }
+    >
+      <ResponsableEquivalenceDetailContent params={params} />
+    </Suspense>
   );
 }

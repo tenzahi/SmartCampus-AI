@@ -29,12 +29,20 @@ export default function InterviewCompletePage() {
               </p>
             </div>
 
-            <button
-              onClick={() => router.push("/candidate/dashboard")}
-              className="candidate-primary-button rounded-xl px-8 py-4 text-base font-semibold"
-            >
-              Retour au tableau de bord
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                onClick={() => router.push("/candidate/interview/reports")}
+                className="candidate-primary-button rounded-xl px-8 py-4 text-base font-semibold"
+              >
+                Suivre mon rapport d&apos;entretien
+              </button>
+              <button
+                onClick={() => router.push("/candidate/dashboard")}
+                className="rounded-xl border border-slate-200 px-8 py-4 text-base font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Retour au tableau de bord
+              </button>
+            </div>
           </div>
         </div>
       </div>

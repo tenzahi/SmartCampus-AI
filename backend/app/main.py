@@ -26,6 +26,8 @@ from app.api.routes.appointments import router as appointments_router
 from app.api.routes.companion import router as companion_router
 from app.api.routes.evaluation_criteria import router as evaluation_criteria_router
 from app.api.routes.interview_evaluation import router as interview_evaluation_router
+from app.api.routes.interview_candidate_report import router as interview_candidate_report_router
+from app.api.routes.orientation import router as orientation_router
 from app.api.routes.interview_question import router as interview_question_router
 from app.api.routes.interview_session import router as interview_session_router
 from app.api.routes.agent_tools import router as agent_tools_router
@@ -340,10 +342,12 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://192.168.100.77:3000",
-    ],
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://192.168.100.77:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -404,3 +408,5 @@ app.include_router(evaluation_criteria_router)
 app.include_router(interview_question_router)
 app.include_router(interview_session_router)
 app.include_router(interview_evaluation_router)
+app.include_router(interview_candidate_report_router)
+app.include_router(orientation_router)

@@ -26,6 +26,18 @@ class ProposerOrientationArgs(BaseModel):
 def profil_complet(args: ProposerOrientationArgs, ctx: ToolContext) -> dict:
     """Le profil retenu (SA-37), complété par ce que le modèle a compris dans le dernier message."""
     profil = dict(ctx.profile or {})
+    # SA-87 profile fields are shared with the existing conversation tool.
+    # Use them as defaults while preserving explicitly captured chat values.
+    if profil.get("diplome") and not profil.get("bac_section"):
+        profil["bac_section"] = profil["diplome"]
+    saved_interests = [
+        profil.get("domaine_souhaite"),
+        profil.get("objectifs_academiques"),
+        profil.get("objectifs_professionnels"),
+        profil.get("specialite"),
+    ]
+    if not profil.get("interets"):
+        profil["interets"] = [value for value in saved_interests if isinstance(value, str) and value.strip()]
     if args.bac_section and not profil.get("bac_section"):
         profil["bac_section"] = extract_bac_section(f"bac {args.bac_section}") or args.bac_section
     if args.interets:

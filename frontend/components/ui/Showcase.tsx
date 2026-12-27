@@ -24,7 +24,8 @@ export function HeroBanner({
       {/* Photo du campus, très discrète, à droite */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[url('/campus.webp')] bg-cover bg-center opacity-25 mix-blend-luminosity [mask-image:linear-gradient(to_left,black_40%,transparent)] md:block"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-cover bg-center opacity-25 mix-blend-luminosity [mask-image:linear-gradient(to_left,black_40%,transparent)] md:block"
+        style={{ backgroundImage: "url('/campus.webp')" }}
       />
       <div
         aria-hidden="true"

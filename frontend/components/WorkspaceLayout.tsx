@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -36,8 +36,12 @@ const workspaces: Record<WorkspaceRole, WorkspaceConfig> = {
       { label: "Vue d’ensemble", href: "/candidate/dashboard", icon: "overview", keywords: "accueil tableau de bord" },
       { label: "Assistant IA", href: "/candidate/chat", icon: "assistant", keywords: "chat question orientation" },
       { label: "Conversations", href: "/candidate/conversations", icon: "conversations", keywords: "historique messages" },
+      { label: "Formations", href: "/candidate/formations", icon: "book", keywords: "catalogue programmes prerequis admission" },
+      { label: "Tarifs", href: "/candidate/tarifs", icon: "tag", keywords: "frais scolarite paiement prix" },
+      { label: "Orientation", href: "/candidate/orientation", icon: "school", keywords: "recommandation diplome objectifs profil" },
       { label: "Pré-inscription", href: "/candidate/pre-registration", icon: "clipboard", keywords: "inscription dossier" },
       { label: "QCM et entretien", href: "/candidate/interview", icon: "quiz", keywords: "qcm entretien test evaluation" },
+      { label: "Rapport d’entretien", href: "/candidate/interview/reports", icon: "check", keywords: "rapport resultat evaluation entretien" },
       { label: "Rendez-vous", href: "/candidate/appointments", icon: "calendar", keywords: "creneau rdv" },
       { label: "Équivalence", href: "/candidate/equivalence", icon: "school", keywords: "equivalence diplome releve" },
       { label: "Profil", href: "/candidate/profile", icon: "profile", keywords: "compte informations" },
@@ -347,7 +351,7 @@ function CommandPalette({ items, onClose }: { items: NavigationItem[]; onClose: 
 /* -------------------------------------------------------------------------
    Mise en page de l'espace : barre flottante + île en haut + fond aurora
    ------------------------------------------------------------------------- */
-export default function WorkspaceLayout({
+function WorkspaceLayoutContent({
   role,
   children,
 }: {
@@ -502,5 +506,36 @@ export default function WorkspaceLayout({
 
       {paletteOpen && <CommandPalette items={workspace.items} onClose={closePalette} />}
     </div>
+  );
+}
+
+export default function WorkspaceLayout({
+  role,
+  children,
+}: {
+  role: WorkspaceRole;
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div
+          role="status"
+          aria-label="Chargement de votre espace"
+          className="sc-shell relative isolate min-h-screen text-[#1c1838] lg:pl-[108px]"
+        >
+          <span className="sr-only">Chargement de votre espace…</span>
+          <div
+            aria-hidden="true"
+            className="mx-auto max-w-[1500px] px-3 py-6 sm:px-5 sm:py-8 lg:py-9"
+          >
+            <div className="h-12 rounded-2xl border border-white/70 bg-white/70 shadow-sm" />
+            <div className="mt-6 h-64 rounded-3xl border border-white/70 bg-white/50" />
+          </div>
+        </div>
+      }
+    >
+      <WorkspaceLayoutContent role={role}>{children}</WorkspaceLayoutContent>
+    </Suspense>
   );
 }
