@@ -66,7 +66,12 @@ def chat(
             message=payload.message,
             candidate_id=candidate_id,
         )
-        return result
+        return {
+            "answer": result["answer"],
+            "conversation_id": result["conversation_id"],
+            "context_size": result["context_size"],
+            "assistant_message_id": result["assistant_message_id"],
+        }
     except ChatMessageLimitExceeded as e:
         raise HTTPException(status_code=429, detail=str(e))
     except ValueError as e:

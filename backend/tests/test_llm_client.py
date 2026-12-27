@@ -1,6 +1,42 @@
 import httpx
 import pytest
 from app.services import llm_client
+
+
+def test_plan_d_chat_default_num_predict_512(monkeypatch):
+    """`chat()` sans num_predict → payload options.num_predict == 512."""
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["json"] = json
+        return httpx.Response(
+            200,
+            json={"message": {"role": "assistant", "content": "OK"}},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(llm_client.httpx, "post", fake_post)
+    llm_client.chat([{"role": "user", "content": "Salut"}])
+    assert captured["json"]["options"]["num_predict"] == 512
+
+
+def test_plan_d_chat_override_num_predict(monkeypatch):
+    """`chat(num_predict=1024)` → payload options.num_predict == 1024."""
+    captured = {}
+
+    def fake_post(url, json, timeout):
+        captured["json"] = json
+        return httpx.Response(
+            200,
+            json={"message": {"role": "assistant", "content": "OK"}},
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(llm_client.httpx, "post", fake_post)
+    llm_client.chat([{"role": "user", "content": "Salut"}], num_predict=1024)
+    assert captured["json"]["options"]["num_predict"] == 1024
+
+
 def test_generate_answer_appelle_gemma(monkeypatch):
     captured = {}
     def fake_post(url, json, timeout):
