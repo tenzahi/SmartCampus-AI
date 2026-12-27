@@ -8,6 +8,7 @@ import WorkspaceIcon from "@/components/WorkspaceIcon";
 import { useAuth } from "@/lib/AuthContext";
 import { CalendarDays, ClipboardList, GraduationCap, MessageCircle, MessagesSquare, Sparkles } from "lucide-react";
 import { HeroBanner, StatTile } from "@/components/ui/Showcase";
+import CandidateNotificationsCard from "@/components/notifications/CandidateNotificationsCard";
 import {
   ApiError,
   CandidateConversation,
@@ -276,6 +277,9 @@ export default function CandidateDashboardPage() {
             label="Équivalences"
           />
         </section>
+
+        {/* Innovation : notifications intelligentes du candidat */}
+        <CandidateNotificationsCard token={token} />
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           {/* Conversations récentes */}

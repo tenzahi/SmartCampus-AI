@@ -31,6 +31,7 @@ from app.api.routes.orientation import router as orientation_router
 from app.api.routes.interview_question import router as interview_question_router
 from app.api.routes.interview_session import router as interview_session_router
 from app.api.routes.agent_tools import router as agent_tools_router
+from app.api.routes.candidate_notifications import router as candidate_notifications_router
 
 import asyncio
 import logging
@@ -410,3 +411,4 @@ app.include_router(interview_session_router)
 app.include_router(interview_evaluation_router)
 app.include_router(interview_candidate_report_router)
 app.include_router(orientation_router)
+app.include_router(candidate_notifications_router)  # Innovation : notifications intelligentes

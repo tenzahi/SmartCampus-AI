@@ -1785,3 +1785,39 @@ export async function deleteDocument(
     token,
   );
 }
+
+// =====================================================================
+// Innovation : notifications intelligentes du candidat
+// =====================================================================
+
+export type NotificationPriority = "haute" | "moyenne" | "basse";
+
+export type CandidateNotificationType =
+  | "dossier_incomplet"
+  | "document_manquant"
+  | "rappel"
+  | "decision"
+  | "information";
+
+export type CandidateNotification = {
+  id: string;
+  type: CandidateNotificationType;
+  priorite: NotificationPriority;
+  titre: string;
+  message: string;
+  action: { libelle: string; lien: string } | null;
+};
+
+export type CandidateNotifications = {
+  notifications: CandidateNotification[];
+  compteur: Record<NotificationPriority | "total", number>;
+  conseil: { message: string; source: "ia" | "regles" };
+};
+
+export async function getCandidateNotifications(token: string) {
+  return apiFetch<CandidateNotifications>(
+    "/api/candidate/notifications",
+    { method: "GET" },
+    token,
+  );
+}

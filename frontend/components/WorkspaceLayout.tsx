@@ -7,6 +7,7 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
 import type { WorkspaceIconName } from "@/components/WorkspaceIcon";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 type WorkspaceRole = "candidate" | "responsable_nau" | "admin";
 
@@ -358,7 +359,7 @@ function WorkspaceLayoutContent({
   role: WorkspaceRole;
   children: React.ReactNode;
 }) {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const pathname = usePathname() ?? "";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -457,6 +458,9 @@ function WorkspaceLayoutContent({
                 Ctrl K
               </kbd>
             </button>
+
+            {/* Innovation : notifications intelligentes (candidat seulement) */}
+            {role === "candidate" && <NotificationBell token={token} />}
 
             {/* Profil et déconnexion */}
             <span
