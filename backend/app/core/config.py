@@ -1,9 +1,18 @@
 from pathlib import Path
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+ROOT_DIR = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=ROOT_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
     PROJECT_NAME: str = "SmartCampus AI"
     API_VERSION: str = "1.0.0"
 
@@ -28,6 +37,12 @@ class Settings(BaseSettings):
     equivalence_ocr_dpi: int = 200
     equivalence_ocr_max_pixels: int = 20_000_000
     equivalence_ocr_timeout_seconds: int = 30
+
+    # Service RAG (SA-83). Empty keeps the existing in-process document search.
+    rag_service_url: str = ""
+    rag_timeout_seconds: int = 120
+    rag_top_k: int = 4
+    rag_min_score: float = 0.0
 
     # Gestion documentaire (SA-41, SA-42)
     documents_storage_dir: str = "uploads/documents"

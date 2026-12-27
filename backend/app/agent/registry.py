@@ -20,6 +20,7 @@ class ToolContext:
     profile: dict | None = None   # profil retenu pendant la conversation (SA-37), utilisé par SA-66
     reglages: dict | None = None  # réglages de l'administration, lus une fois par message (SA-67)
     journal_en_base: bool = True  # False si la table du journal n'existe pas (migration non appliquée)
+    rag_passages: list[Any] | None = None  # passages récupérés pendant ce tour (SA-83)
 
 
 @dataclass

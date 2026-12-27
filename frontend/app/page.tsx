@@ -1,5 +1,9 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import AssistantExtras from "@/components/chat/AssistantExtras";
+import AuthPromptCard from "@/components/chat/AuthPromptCard";
+import SendErrorBanner from "@/components/chat/SendErrorBanner";
+import { DEMARCHES, type FailedSend, type UiMessage } from "@/components/chat/chatTypes";
 import {
   CHAT_MESSAGE_MAX_LENGTH,
   sendMessage,
@@ -8,7 +12,9 @@ import { getOrCreateGuestSession } from "@/lib/guestSession";
 import Navbar from "@/components/Navbar";
 
 export default function Home() {
-  const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
+  const [messages, setMessages] = useState<UiMessage[]>([]);
+  const [failed, setFailed] = useState<FailedSend | null>(null);
+  const [demarche, setDemarche] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [session, setSession] = useState<{ id: string; token: string } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,25 +58,52 @@ export default function Home() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || !session || loading) return;
-
-    const userMsg = input;
-    setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMsg }]);
+  // `retry` : le message utilisateur est déjà affiché, on le renvoie sans le dupliquer.
+  const submit = async (text: string, retry = false) => {
+    if (!text.trim() || !session || loading) return;
+    setFailed(null);
+    if (!retry) setMessages((prev) => [...prev, { role: "user", content: text }]);
     setLoading(true);
 
     try {
-      const data = await sendMessage(session.id, session.token, userMsg);
-      setMessages((prev) => [...prev, { role: "assistant", content: data.answer }]);
-    } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "Désolé, une erreur technique est survenue. Veuillez réessayer." }]);
+      const data = await sendMessage(session.id, session.token, text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: data.answer,
+          sources: data.sources ?? [],
+          clarificationQuestions: data.clarification_questions ?? [],
+          degraded: data.degraded ?? false,
+        },
+      ]);
+    } catch (error) {
+      setFailed({
+        text,
+        reason:
+          error instanceof Error && error.message
+            ? `Votre message n'a pas pu être envoyé : ${error.message}`
+            : "Votre message n'a pas pu être envoyé. Vérifiez votre connexion.",
+      });
     } finally {
       setLoading(false);
       // Remettre le focus sur l'input
       setTimeout(() => inputRef.current?.focus(), 100);
     }
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    const userMsg = input;
+    setInput("");
+    await submit(userMsg);
+  };
+
+  const lastUserMessage = [...messages].reverse().find((m) => m.role === "user")?.content;
+  const pickClarification = (question: string) => {
+    setInput(`À la question « ${question} » : `);
+    inputRef.current?.focus();
   };
 
   return (
@@ -143,6 +176,12 @@ export default function Home() {
               }`}
             >
               {msg.content}
+              <AssistantExtras
+                message={msg}
+                onPickClarification={pickClarification}
+                onRetry={lastUserMessage ? () => void submit(lastUserMessage, true) : undefined}
+                retryDisabled={loading}
+              />
             </div>
           </div>
         ))}
@@ -168,6 +207,24 @@ export default function Home() {
       {/* ⌨️ Barre de saisie (Input) Moderne */}
       <footer className="sticky bottom-0 z-10 border-t border-[#ece9fb] bg-white/80 py-5 backdrop-blur-xl">
         <div className="max-w-3xl mx-auto px-4 md:px-6">
+          {failed && (
+            <SendErrorBanner
+              reason={failed.reason}
+              disabled={loading}
+              onRetry={() => void submit(failed.text, true)}
+              onDismiss={() => setFailed(null)}
+            />
+          )}
+          {demarche && <AuthPromptCard demarcheKey={demarche} onClose={() => setDemarche(null)} />}
+          <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Démarches personnelles">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Démarches</span>
+            {DEMARCHES.map((item) => (
+              <button key={item.key} type="button" onClick={() => setDemarche(item.key)}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700">
+                {item.label}
+              </button>
+            ))}
+          </div>
           <form 
             onSubmit={handleSend} 
             className="relative flex items-end gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-[0_4px_16px_rgba(15,23,42,0.06)] transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-500/10"

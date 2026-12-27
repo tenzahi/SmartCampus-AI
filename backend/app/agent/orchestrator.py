@@ -112,7 +112,14 @@ def run_agent(history: list[dict], ctx: ToolContext, profile: dict | None = None
             if not OFFICIAL_TOPICS.search(question) or "rechercher_documents" not in autorises:
                 return (reply.get("content") or "").strip() or FALLBACK_ANSWER
             # Le modèle n'a pas demandé d'outil sur un sujet officiel : le backend l'impose
-            calls = [{"function": {"name": "rechercher_documents", "arguments": {"question": question}}}]
+            etablissement = None
+            match = re.search(r"\b(IIT|ISB)\b", question, re.I)
+            if match:
+                etablissement = match.group(1).upper()
+            arguments = {"question": question}
+            if etablissement:
+                arguments["etablissement"] = etablissement
+            calls = [{"function": {"name": "rechercher_documents", "arguments": arguments}}]
             reply = {"role": "assistant", "content": "", "tool_calls": calls}
 
     messages.append(reply)

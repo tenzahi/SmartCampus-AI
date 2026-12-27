@@ -1,4 +1,6 @@
 
+from threading import Lock
+
 from transformers import AutoTokenizer
 
 
@@ -7,7 +9,27 @@ MODEL_NAME = "BAAI/bge-m3"
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 75
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+_tokenizer = None
+_tokenizer_lock = Lock()
+
+
+def _get_tokenizer():
+    """Load the document tokenizer on first use and reuse it thereafter."""
+    global _tokenizer
+
+    if _tokenizer is None:
+        with _tokenizer_lock:
+            if _tokenizer is None:
+                try:
+                    _tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+                except Exception as exc:
+                    raise RuntimeError(
+                        f"Could not load document tokenizer model {MODEL_NAME!r}. "
+                        "Check that the model is cached or otherwise available "
+                        "to Hugging Face before processing documents."
+                    ) from exc
+
+    return _tokenizer
 
 
 def chunk_text(
@@ -29,6 +51,7 @@ def chunk_text(
             "overlap doit être positif et inférieur à chunk_size."
         )
 
+    tokenizer = _get_tokenizer()
     token_ids = tokenizer.encode(
         text,
         add_special_tokens=False,

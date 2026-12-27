@@ -90,8 +90,29 @@ export async function getGuestSession(sessionId: string, guestToken: string) {
 }
 
 // --- CHAT ---
+export type ChatSource = {
+  numero: number;
+  document: string;
+  page: number | null;
+  etablissement: string;
+  programme: string | null;
+  score: number;
+  extrait: string;
+};
+
+export type ChatReply = {
+  answer: string;
+  conversation_id: string;
+  context_size: number;
+  sources?: ChatSource[];
+  rag_used?: boolean;
+  needs_clarification?: boolean;
+  clarification_questions?: string[];
+  degraded?: boolean;
+};
+
 export async function sendMessage(sessionId: string, token: string, message: string, candidateToken?: string | null) {
-  return apiFetch<{ answer: string; conversation_id: string; context_size: number }>("/api/chat", {
+  return apiFetch<ChatReply>("/api/chat", {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -117,6 +138,9 @@ export type CandidateConversationDetail = {
     role: string;
     content: string;
     created_at: string;
+    sources?: ChatSource[];
+    clarification_questions?: string[];
+    degraded?: boolean;
   }[];
 };
 
@@ -1268,6 +1292,158 @@ export async function decideEquivalenceReport(
       method: "PUT",
       body: JSON.stringify({ decision, comment }),
     },
+    token,
+  );
+}
+
+// --- CATALOGUE PUBLIC (SA-86) : lecture sans authentification ---
+export type Matiere = {
+  id: number;
+  programme_pedagogique_id: number;
+  nom: string;
+  code: string | null;
+  description: string | null;
+  semestre: number | null;
+  coefficient: number | null;
+  volume_horaire: number | null;
+  credits: number | null;
+  actif: boolean;
+};
+
+export async function getFormation(id: number | string, token?: string | null) {
+  return apiFetch<Formation>(`/api/formations/${encodeURIComponent(String(id))}`, { method: "GET" }, token);
+}
+
+export async function listPublicFormations(token?: string | null) {
+  return apiFetch<Formation[]>("/api/formations?skip=0&limit=500", { method: "GET" }, token);
+}
+
+export async function listPublicSpecialites(programmeId: number, token?: string | null) {
+  const query = new URLSearchParams({ actif: "true", limit: "500", programme_id: String(programmeId) });
+  return apiFetch<Specialite[]>(`/api/specialites?${query.toString()}`, { method: "GET" }, token);
+}
+
+export async function listPublicProgrammesPedagogiques(programmeId: number, token?: string | null) {
+  const query = new URLSearchParams({ actif: "true", skip: "0", limit: "500", programme_id: String(programmeId) });
+  return apiFetch<ProgrammePedagogique[]>(`/api/programmes-pedagogiques?${query.toString()}`, { method: "GET" }, token);
+}
+
+export async function listPublicMatieres(programmePedagogiqueId: number, token?: string | null) {
+  const query = new URLSearchParams({
+    actif: "true", skip: "0", limit: "500", programme_pedagogique_id: String(programmePedagogiqueId),
+  });
+  return apiFetch<Matiere[]>(`/api/matieres?${query.toString()}`, { method: "GET" }, token);
+}
+
+export async function listPublicConditions(programmeId?: number, token?: string | null) {
+  const query = new URLSearchParams({ actif: "true", limit: "500" });
+  if (programmeId !== undefined) query.set("programme_id", String(programmeId));
+  return apiFetch<ConditionAdmission[]>(`/api/conditions-admission?${query.toString()}`, { method: "GET" }, token);
+}
+
+export async function listPublicTarifs(token?: string | null) {
+  return apiFetch<Tarif[]>("/tarifs", { method: "GET" }, token);
+}
+
+// --- ORIENTATION (SA-87) ---
+export type OrientationPayload = {
+  diplome?: string | null;
+  specialite?: string | null;
+  niveau_etudes?: string | null;
+  etablissement_origine?: string | null;
+  competences?: string | null;
+  objectifs_academiques?: string | null;
+  objectifs_professionnels?: string | null;
+  domaine_souhaite?: string | null;
+};
+
+export type OrientationCondition = {
+  type_condition: string;
+  description: string;
+  valeur: string | null;
+  obligatoire: boolean;
+};
+
+export type OrientationRecommendation = {
+  formation_id: number;
+  nom: string;
+  etablissement: string;
+  niveau: string;
+  description: string | null;
+  score: number | null;
+  reasons: string[];
+  matched_terms: string[];
+  prerequisites: OrientationCondition[];
+  gaps: string[];
+};
+
+export type OrientationResult = {
+  recommendations: OrientationRecommendation[];
+  follow_up_questions: string[];
+  message: string | null;
+  method: string;
+};
+
+export type OrientationChatProfile = {
+  available: boolean;
+  diplome: string | null;
+  domaine_souhaite: string | null;
+  moyenne: number | null;
+  source_conversation_id: string | null;
+};
+
+export async function requestOrientation(payload: OrientationPayload, token: string) {
+  return apiFetch<OrientationResult>(
+    "/api/orientation/recommendations",
+    { method: "POST", body: JSON.stringify(payload) },
+    token,
+  );
+}
+
+export async function getOrientationChatProfile(token: string) {
+  return apiFetch<OrientationChatProfile>("/api/orientation/chat-profile", { method: "GET" }, token);
+}
+
+// --- RAPPORT D'ENTRETIEN DU CANDIDAT ---
+export type CandidateEvaluationStatus = "in_progress" | "awaiting_evaluation" | "evaluated";
+
+export type CandidateInterviewSummary = {
+  session_id: number;
+  status: string;
+  evaluation_status: CandidateEvaluationStatus;
+  report_available: boolean;
+  total_questions: number;
+  started_at: string;
+  completed_at: string | null;
+};
+
+export type CandidateInterviewReport = {
+  session_id: number;
+  status: string;
+  evaluation_status: CandidateEvaluationStatus;
+  report_available: boolean;
+  message: string;
+  interview_date: string;
+  completed_at: string | null;
+  total_questions: number;
+  answered_questions: number;
+  overall_score: number | null;
+  max_score: number | null;
+  criteria: { name: string; score: number; max_score: number; comment: string | null }[];
+  strengths: string | null;
+  areas_for_improvement: string | null;
+  comments: string | null;
+  generated_at: string | null;
+};
+
+export async function listMyInterviews(token: string) {
+  return apiFetch<CandidateInterviewSummary[]>("/api/interview/my/sessions", { method: "GET" }, token);
+}
+
+export async function getMyInterviewReport(sessionId: number | string, token: string) {
+  return apiFetch<CandidateInterviewReport>(
+    `/api/interview/my/sessions/${encodeURIComponent(String(sessionId))}/report`,
+    { method: "GET" },
     token,
   );
 }

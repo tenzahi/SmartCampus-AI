@@ -28,6 +28,7 @@ vi.mock("@/components/WorkspaceLayout", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMocks,
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 import CandidateAppointmentsPage from "@/app/candidate/appointments/page";
@@ -366,6 +367,9 @@ describe("candidate feature routes", () => {
     expect(await screen.findByText("Visio")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Réserver ce créneau" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Confirmer la réservation" }),
     );
 
     await waitFor(() => {

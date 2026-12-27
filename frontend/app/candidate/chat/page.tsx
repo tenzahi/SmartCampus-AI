@@ -6,6 +6,8 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import CandidatePage from "@/components/CandidatePage";
 import CompanionPreinscriptionPanel from "@/components/CompanionPreinscriptionPanel";
 import WorkspaceIcon from "@/components/WorkspaceIcon";
+import AssistantExtras from "@/components/chat/AssistantExtras";
+import type { UiMessage } from "@/components/chat/chatTypes";
 import { useAuth } from "@/lib/AuthContext";
 import {
   ApiError,
@@ -17,10 +19,36 @@ import {
 } from "@/lib/api";
 import { claimGuestSessionForCandidate } from "@/lib/guestSession";
 
-type ChatMessage = {
+type ChatMessage = UiMessage & {
   role: "user" | "assistant";
-  content: string;
 };
+
+type ReplyExtras = {
+  sources?: UiMessage["sources"];
+  clarification_questions?: string[];
+  degraded?: boolean;
+};
+
+function extrasFromReply(reply: ReplyExtras): Pick<ChatMessage, "sources" | "clarificationQuestions" | "degraded"> {
+  return {
+    sources: reply.sources ?? [],
+    clarificationQuestions: reply.clarification_questions ?? [],
+    degraded: reply.degraded ?? false,
+  };
+}
+
+/** Messages persistés : les sources et précisions des réponses sont rechargées avec l'historique. */
+function fromHistory(
+  messages: { role: string; content: string; sources?: UiMessage["sources"]; clarification_questions?: string[]; degraded?: boolean }[],
+): ChatMessage[] {
+  return messages
+    .filter(({ role }) => role === "user" || role === "assistant")
+    .map((message) =>
+      message.role === "user"
+        ? { role: "user" as const, content: message.content }
+        : { role: "assistant" as const, content: message.content, ...extrasFromReply(message) },
+    );
+}
 
 type ChatState =
   | "checking"
@@ -40,6 +68,8 @@ export default function CandidateChatPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [failedSend, setFailedSend] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<"orientation" | "companion">("orientation");
   // Le candidat a cliqué « Démarrer une conversation » : la session sera créée
   // et rattachée à son compte au premier message (son clic vaut consentement).
@@ -171,7 +201,7 @@ export default function CandidateChatPage() {
         setConversationOwner(user.id);
         setMessages([
           { role: "user", content: message },
-          { role: "assistant", content: first.answer },
+          { role: "assistant", content: first.answer, ...extrasFromReply(first) },
         ]);
         setPendingStart(false);
         setChatState("ready");
@@ -207,6 +237,7 @@ export default function CandidateChatPage() {
 
     setInput("");
     setError("");
+    setFailedSend(false);
     setSending(true);
 
     setMessages((previous) =>
@@ -230,7 +261,7 @@ export default function CandidateChatPage() {
 
       setMessages((previous) => [
         ...previous,
-        { role: "assistant", content: response.answer },
+        { role: "assistant", content: response.answer, ...extrasFromReply(response) },
       ]);
 
       try {
@@ -239,17 +270,7 @@ export default function CandidateChatPage() {
           token
         );
 
-        setMessages(
-          detail.messages
-            .filter(
-              ({ role }) =>
-                role === "user" || role === "assistant"
-            )
-            .map(({ role, content }) => ({
-              role: role === "user" ? "user" : "assistant",
-              content,
-            }))
-        );
+        setMessages(fromHistory(detail.messages));
       } catch {
         // Le message reste visible si la récupération échoue.
       }
@@ -261,6 +282,9 @@ export default function CandidateChatPage() {
       );
 
       setMessages((previous) => previous.slice(0, -1));
+      // Le message n'est pas perdu : il revient dans la zone de saisie pour être renvoyé.
+      setInput(message);
+      setFailedSend(true);
 
       if (
         sendError instanceof ApiError &&
@@ -295,14 +319,7 @@ export default function CandidateChatPage() {
           const detail = await getMyConversation(firstConversation, token);
           setConversationId(firstConversation);
           setConversationOwner(user.id);
-          setMessages(
-            detail.messages
-              .filter(({ role }) => role === "user" || role === "assistant")
-              .map(({ role, content }) => ({
-                role: role === "user" ? "user" : "assistant",
-                content,
-              }))
-          );
+          setMessages(fromHistory(detail.messages));
           setMessagesOwner(user.id);
         } catch {
           // L'historique reste disponible dans « Conversations ».
@@ -613,6 +630,21 @@ export default function CandidateChatPage() {
                     >
                       {message.content}
                     </div>
+                    <AssistantExtras
+                      message={message}
+                      onPickClarification={(question) => {
+                        setInput(`À la question « ${question} » : `);
+                        inputRef.current?.focus();
+                      }}
+                      onRetry={() => {
+                        const lastUser = [...visibleMessages].reverse().find((m) => m.role === "user");
+                        if (lastUser) {
+                          setInput(lastUser.content);
+                          setTimeout(() => formRef.current?.requestSubmit(), 0);
+                        }
+                      }}
+                      retryDisabled={sending}
+                    />
                   </div>
 
                   {message.role === "user" && (
@@ -657,12 +689,23 @@ export default function CandidateChatPage() {
                 className="border-t border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-700"
               >
                 {error}
+                {failedSend && input.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => formRef.current?.requestSubmit()}
+                    disabled={sending}
+                    className="ml-3 rounded-full bg-rose-600 px-4 py-1 text-xs font-bold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                  >
+                    Réessayer
+                  </button>
+                )}
               </div>
             )}
 
             {/* Zone de saisie */}
             <div className="border-t border-slate-100 bg-white p-4 sm:p-5">
               <form
+                ref={formRef}
                 onSubmit={handleSend}
                 className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50"
               >
@@ -694,6 +737,27 @@ export default function CandidateChatPage() {
                   <span aria-hidden="true">➤</span>
                 </button>
               </form>
+
+              {/* Orientation depuis le chat (SA-87) */}
+              <div className="mt-3 flex flex-wrap items-center gap-2 px-2" aria-label="Raccourcis">
+                <button
+                  type="button"
+                  disabled={sending}
+                  onClick={() => {
+                    setInput("Je souhaite une orientation personnalisée. Voici mon diplôme, mon niveau et mes objectifs : ");
+                    inputRef.current?.focus();
+                  }}
+                  className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-50"
+                >
+                  Demander une orientation
+                </button>
+                <Link href="/candidate/orientation" className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
+                  Formulaire d&apos;orientation
+                </Link>
+                <Link href="/candidate/formations" className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">
+                  Voir les formations
+                </Link>
+              </div>
 
               <div className="mt-2 flex items-center justify-between gap-3 px-2">
                 <p className="text-[11px] text-slate-400">

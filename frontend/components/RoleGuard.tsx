@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { buildLoginHref } from "@/lib/nextRedirect";
 import { useAuth } from "@/lib/AuthContext";
 
 type RoleGuardProps = {
@@ -16,7 +17,8 @@ export default function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
   useEffect(() => {
     if (isLoading) return;
     if (!token) {
-      router.replace("/login");
+      // Connexion progressive : on mémorise la démarche pour y revenir après login.
+      router.replace(buildLoginHref(`${window.location.pathname}${window.location.search}`));
       return;
     }
     if (!role || !allowedRoles.includes(role)) {
