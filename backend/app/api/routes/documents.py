@@ -8,7 +8,11 @@ from app.core.dependencies import catalogue_writer
 from app.core.exceptions import SmartCampusException
 from app.db.models import User
 from app.db.session import get_db
-from app.schemas.document import DocumentCreate, DocumentResponse
+from app.schemas.document import (
+    DocumentCreate,
+    DocumentResponse,
+    IndexationSuivi,
+)
 from app.services.document_pipeline import DocumentPipeline, DocumentPipelineError
 from app.services.document_service import DocumentService
 from app.services.document_storage import (
@@ -227,6 +231,19 @@ def list_documents(
         skip=skip,
         limit=limit,
     )
+
+
+# Déclarée avant "/{document_id}" pour ne pas être lue comme un identifiant.
+@router.get(
+    "/indexation",
+    response_model=IndexationSuivi,
+)
+def get_indexation_status(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(catalogue_writer),
+):
+    """Suivi des mises à jour de la base vectorielle (SA-94)."""
+    return DocumentService.get_indexation_status(db)
 
 
 @router.get(

@@ -1,9 +1,9 @@
 
-from sqlalchemy import select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import SmartCampusException
-from app.db.models import Document
+from app.db.models import Document, DocumentChunk
 from app.services.formation_service import FormationService
 from app.services.programme_pedagogique_service import (
     ProgrammePedagogiqueService,
@@ -120,3 +120,60 @@ class DocumentService:
     ) -> None:
         db.delete(document)
         db.flush()
+
+    @staticmethod
+    def get_indexation_status(db: Session) -> dict:
+        """État de la base vectorielle, globalement et par document.
+
+        Seuls les chunks de ``indexed_version`` sont comptés : ce sont ceux
+        que la recherche utilise, les autres versions étant l'historique.
+        """
+        rows = db.execute(
+            select(
+                Document.id,
+                Document.status,
+                Document.current_version,
+                Document.indexed_version,
+                func.count(DocumentChunk.id).label("chunks"),
+                func.max(DocumentChunk.created_at).label("indexed_at"),
+            )
+            .outerjoin(
+                DocumentChunk,
+                and_(
+                    DocumentChunk.document_id == Document.id,
+                    DocumentChunk.document_version == Document.indexed_version,
+                ),
+            )
+            .group_by(
+                Document.id,
+                Document.status,
+                Document.current_version,
+                Document.indexed_version,
+            )
+            .order_by(Document.id)
+        ).all()
+
+        en_echec = sum(row.status == "failed" for row in rows)
+        a_jour = sum(
+            row.status == "indexed" and row.indexed_version == row.current_version
+            for row in rows
+        )
+
+        return {
+            "total_documents": len(rows),
+            "a_jour": a_jour,
+            "en_echec": en_echec,
+            "en_attente": len(rows) - a_jour - en_echec,
+            "chunks_actifs": sum(row.chunks for row in rows),
+            "derniere_indexation": max(
+                (row.indexed_at for row in rows if row.indexed_at), default=None
+            ),
+            "documents": [
+                {
+                    "document_id": row.id,
+                    "chunks_actifs": row.chunks,
+                    "derniere_indexation": row.indexed_at,
+                }
+                for row in rows
+            ],
+        }

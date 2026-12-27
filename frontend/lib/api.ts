@@ -1271,3 +1271,117 @@ export async function decideEquivalenceReport(
     token,
   );
 }
+
+// ==========================================
+// GESTION DOCUMENTAIRE
+// ==========================================
+
+export type DocumentResponse = {
+  id: number;
+  filename: string;
+  original_filename: string;
+  content_type: string;
+  file_size: number;
+  programme_id: number;
+  programme_pedagogique_id: number | null;
+  current_version: number;
+  indexed_version: number | null;
+  status: string;
+  indexing_error: string | null;
+  uploaded_by: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listDocuments(token: string) {
+  return apiFetch<DocumentResponse[]>(
+    "/api/documents/?skip=0&limit=100",
+    { method: "GET" },
+    token,
+  );
+}
+
+export type IndexationSuivi = {
+  total_documents: number;
+  a_jour: number;
+  en_attente: number;
+  en_echec: number;
+  chunks_actifs: number;
+  derniere_indexation: string | null;
+  documents: {
+    document_id: number;
+    chunks_actifs: number;
+    derniere_indexation: string | null;
+  }[];
+};
+
+export async function getIndexationSuivi(token: string) {
+  return apiFetch<IndexationSuivi>(
+    "/api/documents/indexation",
+    { method: "GET" },
+    token,
+  );
+}
+
+export async function uploadDocument(
+  file: File,
+  etablissement: string,
+  programmeId: number,
+  token: string,
+  programmePedagogiqueId?: number,
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("etablissement", etablissement);
+  formData.append("programme_id", String(programmeId));
+
+  if (programmePedagogiqueId !== undefined) {
+    formData.append(
+      "programme_pedagogique_id",
+      String(programmePedagogiqueId),
+    );
+  }
+
+  return apiFetch<DocumentResponse>(
+    "/api/documents/upload",
+    { method: "POST", body: formData },
+    token,
+  );
+}
+
+export async function uploadDocumentVersion(
+  documentId: number,
+  file: File,
+  token: string,
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  return apiFetch<DocumentResponse>(
+    `/api/documents/${documentId}/versions`,
+    { method: "POST", body: formData },
+    token,
+  );
+}
+
+export async function reindexDocument(
+  documentId: number,
+  token: string,
+) {
+  return apiFetch<DocumentResponse>(
+    `/api/documents/${documentId}/reindex`,
+    { method: "POST" },
+    token,
+  );
+}
+
+export async function deleteDocument(
+  documentId: number,
+  token: string,
+) {
+  return apiFetch<void>(
+    `/api/documents/${documentId}`,
+    { method: "DELETE" },
+    token,
+  );
+}

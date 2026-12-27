@@ -58,6 +58,7 @@ const workspaces: Record<WorkspaceRole, WorkspaceConfig> = {
       { label: "Évaluations", href: "/responsable/evaluations", icon: "check", keywords: "evaluation entretien rapport" },
       { label: "Résultats", href: "/responsable/results", icon: "chart", keywords: "statistiques" },
       { label: "Formations", href: "/responsable/formations", icon: "book", keywords: "catalogue" },
+      { label: "Documents", href: "/responsable/documents", icon: "file", keywords: "documents officiels fichiers indexation" },
       { label: "Spécialités", href: "/responsable/specialites", icon: "layers", keywords: "catalogue" },
       { label: "Programmes", href: "/responsable/programmes", icon: "clipboard", keywords: "catalogue matieres" },
       { label: "Tarifs", href: "/responsable/tarifs", icon: "tag", keywords: "frais prix" },
